@@ -1,0 +1,130 @@
+import 'package:get/get.dart';
+import 'package:mse/Payment/paymentlog.dart';
+import 'package:mse/Views/Admin/AdminRole.dart';
+import 'package:mse/Views/Admin/location.dart';
+import 'package:mse/Views/Auth/Login.dart';
+import 'package:mse/Views/Finance/dashboard.dart';
+import 'package:mse/Views/Homepage/dashboard.dart';
+import 'package:mse/Views/CEO/Dashboard.dart';
+import 'package:mse/Views/Permission/Role.dart';
+import 'package:mse/Views/Supplylog/supply_sheet.dart';
+import 'package:mse/Views/User/viewUser.dart';
+import 'package:mse/Widget/User/dashboard_user.dart';
+
+import '../Views/Admin/vendor.dart';
+import '../Views/FuelType/assignment.dart';
+import '../Views/FuelType/fuel_type.dart';
+import '../Views/Report/supply_log_invoice.dart';
+import '../Views/Report/vendor_wise_log.dart';
+import '../Views/Supplylog/supply_log.dart';
+import '../Views/Supplylog/view_supply_log.dart';
+import '../Views/User/addUser.dart';
+
+class AppRoutes {
+  static const String home = '/';
+  static const String dashboard = '/dashboard';
+  static const String dashboardCEO = '/dashboardceo';
+  static const String dashboardManager = '/dashboardmanager';
+  static const String adminrole = '/adminrole';
+  static const String location = '/location';
+  static const String vendor = '/vendor';
+  static const String fueltype = '/fueltype';
+  static const String adduser = '/adduser';
+  static const String viewuser = '/viewuser';
+  static const String supplylog = '/supplylog';
+  static const String supplylogsheet = '/supplylogsheet';
+  static const String supplysheet = '/supplysheet';
+  static const String supplyloginvoice = '/supplyloginvoice';
+  static const String vendorwiselog = '/vendorwiselog';
+  static const String rolePermissions = '/rolePermissions';
+  static const String paymentlog = '/paymentlog';
+  static const String dashboarduser = '/dashboarduser';
+  static const String dashboardfinance = '/dashboardfinance';
+  static const String addassignments = '/addassignments';
+}
+
+class AppPages {
+  static final routes = [
+    GetPage(
+      name: AppRoutes.home,
+      page: () => const Login(),
+    ),
+    GetPage(
+      name: AppRoutes.dashboardfinance,
+      page: () => const DashboardFinance(
+        supplyLogs: [],
+      ),
+    ),
+    GetPage(
+      name: AppRoutes.dashboarduser,
+      page: () => const DashboardUser(),
+    ),
+    GetPage(
+      name: AppRoutes.rolePermissions,
+      page: () => const RolePermissionScreen(),
+    ),
+    GetPage(
+      name: AppRoutes.paymentlog,
+      page: () => const PaymentLog(
+        supplyLogs: [],
+      ),
+    ),
+    GetPage(name: AppRoutes.addassignments, page: () => const Assignment()),
+    GetPage(
+      name: AppRoutes.adduser,
+      page: () => const Adduser(),
+    ),
+    GetPage(
+      name: AppRoutes.viewuser,
+      page: () => const Viewuser(),
+    ),
+    GetPage(
+      name: AppRoutes.dashboard,
+      page: () => const Dashboard(),
+    ),
+    GetPage(
+      name: AppRoutes.dashboardCEO,
+      page: () => const DashboardCEO(),
+    ),
+    GetPage(
+      name: AppRoutes.dashboardManager,
+      page: () => const Dashboard(),
+    ),
+    GetPage(
+      name: AppRoutes.adminrole,
+      page: () => const Adminrole(),
+    ),
+    GetPage(
+      name: AppRoutes.location,
+      page: () => const Location(),
+    ),
+    GetPage(
+      name: AppRoutes.vendor,
+      page: () => const Vendor(),
+    ),
+    GetPage(
+      name: AppRoutes.fueltype,
+      page: () => const FuelTypes(),
+    ),
+    GetPage(
+      name: AppRoutes.supplylog,
+      page: () => const AddSupplyLog(),
+    ),
+    GetPage(
+      name: AppRoutes.supplylogsheet,
+      page: () => const ViewSupplyLog(),
+    ),
+    GetPage(
+      name: AppRoutes.supplysheet,
+      page: () => const SupplySheets(),
+    ),
+    GetPage(
+      name: AppRoutes.supplyloginvoice,
+      page: () => const SupplyLogInvoice(),
+    ),
+    GetPage(
+      name: AppRoutes.vendorwiselog,
+      page: () => const VendorWiseLog(),
+    ),
+  ];
+}

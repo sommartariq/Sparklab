@@ -1,0 +1,2 @@
+D:/Spark lab/mse/android/app/.cxx/Debug/8w522f13/arm64-v8a/CMakeFiles/edit_cache.dir
+D:/Spark lab/mse/android/app/.cxx/Debug/8w522f13/arm64-v8a/CMakeFiles/rebuild_cache.dir
