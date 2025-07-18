@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:mse/Widget/FuelType/text_fields.dart';
+import 'package:mse_02/Widget/FuelType/text_fields.dart';
 import 'package:responsive_sizer/responsive_sizer.dart';
 
 import '../../Api/WhatsAppSupport.dart';
@@ -13,6 +13,7 @@ class FuelType extends StatefulWidget {
   final VoidCallback onSave;
   final TextEditingController descController;
   final TextEditingController rateController;
+  final TextEditingController gstController;
   final bool isActive;
   final ValueChanged<bool> onActiveChanged;
   final String? saveButtonText;
@@ -25,6 +26,7 @@ class FuelType extends StatefulWidget {
     required this.onSave,
     required this.descController,
     required this.rateController,
+    required this.gstController,
     required this.isActive,
     required this.onActiveChanged,
     this.saveButtonText,
@@ -136,7 +138,32 @@ class _FuelTypeState extends State<FuelType> {
                 },
               ),
               SizedBox(height: 2.h),
-              // Toggle Button
+              Text(
+                "GST",
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 18.sp,
+                ),
+              ),
+              PriceTextField(
+                size: 15,
+                icon: Icons.price_change,
+                keyboardType: TextInputType.numberWithOptions(decimal: true),
+                labelText: "GST",
+                obscureText: false,
+                controller: widget.gstController,
+                inputFormatters: [
+                  FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}')),
+                ],
+                validator: (value) {
+                  if (value?.isEmpty ?? true) return 'Please enter your GST.';
+                  final gst = double.tryParse(value!);
+                  if (gst == null) return 'Enter a valid number';
+                  if (gst < 0) return 'GST cannot be negative';
+                  return null;
+                },
+              ),
+              SizedBox(height: 2.h),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [

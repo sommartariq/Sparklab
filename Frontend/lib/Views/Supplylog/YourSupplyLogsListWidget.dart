@@ -678,7 +678,7 @@ class _YourSupplyLogsListWidgetState extends State<YourSupplyLogsListWidget> {
                 Icon(Icons.local_shipping,
                     size: 16, color: Colors.grey.shade600),
                 const SizedBox(width: 8),
-                Text(log['vehiclenumber'] ?? 'Unknown Vehicle'),
+                Text(log['invoicenumber'] ?? 'Unknown Vehicle'),
               ],
             ),
             SizedBox(height: 4),
@@ -900,7 +900,7 @@ class _YourSupplyLogsListWidgetState extends State<YourSupplyLogsListWidget> {
                       await _notificationService.showApprovalNotification(
                         vendorName:
                             log['vendor_description'] ?? 'Unknown Vendor',
-                        vehicleNumber: log['vehiclenumber'] ?? 'Unknown',
+                        invoicenumber: log['invoicenumber'] ?? 'Unknown',
                         fuelRate: double.tryParse(
                                 log['fuel_rate']?.toString() ?? '0') ??
                             0,

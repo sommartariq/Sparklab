@@ -1,0 +1,2 @@
+D:/Spark lab/mse_02/Frontend/android/app/.cxx/RelWithDebInfo/651m1y1i/armeabi-v7a/CMakeFiles/edit_cache.dir
+D:/Spark lab/mse_02/Frontend/android/app/.cxx/RelWithDebInfo/651m1y1i/armeabi-v7a/CMakeFiles/rebuild_cache.dir

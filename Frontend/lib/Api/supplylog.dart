@@ -12,26 +12,27 @@ class SupplylogApi {
     if (response.statusCode == 200) {
       final Map<String, dynamic> jsonResponse = jsonDecode(response.body);
       final List supplylog = jsonResponse['data'];
-      print("Supply Log data: $supplylog");
 
       return supplylog.map((supply) {
-        print("Processing supply: $supply");
-        final id = supply['id'];
-        print("Supply Log ID: $id");
-
         return {
-          'id': id,
+          'id': supply['id'],
           'date': supply['date'] ?? '',
-          'vehiclenumber': supply['vehiclenumber'] ?? '',
+          'invoicenumber': supply['invoicenumber'] ?? '',
           'vehicleweight': supply['vehicleweight'] ?? '',
           'vendor_id': supply['vendor_id'] ?? '',
           'vendor_description': supply['vendor_description'] ?? '',
           'location_id': supply['location_id'] ?? '',
           'location_description': supply['location_description'] ?? '',
+          'quantity': supply['quantity']?.toString() ?? '0',
+          'rate': supply['rate']?.toString() ?? '0',
+          'value': supply['value']?.toString() ?? '0',
+          'gst': supply['gst']?.toString() ?? '0',
+          'gstAmount': supply['gstAmount']?.toString() ?? '0',
+          'totalValue': supply['totalValue']?.toString() ?? '0',
           'vehiclephoto': supply['vehiclephoto'] ?? '',
-          'weightslip': supply['weightslip'] ?? '',
+          'invoicepdf': supply['invoicepdf'] ?? '',
           'isApproved':
-              (supply['isApproved'] == 1) || (supply['isApproved'] == true),
+              (supply['isApproved'] == 1 || supply['isApproved'] == true),
           'fueltype_id': supply['fueltype_id'] ?? '',
           'fueltype_description': supply['fueltype_description'] ?? 'N/A',
           'fueltype_rate': supply['fueltype_rate']?.toString() ?? '0',
@@ -46,62 +47,51 @@ class SupplylogApi {
 
   Future<void> createSupplyLog(
     String date,
-    String vehiclenumber,
-    String vehicleweight,
+    String invoicenumber,
+    String quantity,
     String vendor_id,
     String location_id,
     String fueltype_id,
     String fuel_rate,
+    String value,
+    String gst,
+    String gstAmount,
+    String totalValue,
     File vehiclephoto,
-    File weightslip,
+    File? invoicepdf, // ✅ NEW
   ) async {
     var uri = Uri.parse('$baseUrl/create');
     var request = http.MultipartRequest('POST', uri);
 
-    // Log input values
-    print('--- Creating Supply Log ---');
-    print('Date: $date');
-    print('Vehicle Number: $vehiclenumber');
-    print('Vehicle Weight: $vehicleweight');
-    print('Vendor ID: $vendor_id');
-    print('Fuel Type ID: $fueltype_id');
-    print('Location ID: $location_id');
-    print('Fuel Rate: $fuel_rate');
-    print('Vehicle Photo Exists: ${vehiclephoto.existsSync()}');
-    print('Weight Slip Exists: ${weightslip.existsSync()}');
-    print('Vehicle Photo Path: ${vehiclephoto.path}');
-    print('Weight Slip Path: ${weightslip.path}');
-    print('---------------------------');
-
-    // Add text fields
     request.fields['date'] = date;
-    request.fields['vehiclenumber'] = vehiclenumber;
-    request.fields['vehicleweight'] = vehicleweight;
+    request.fields['invoicenumber'] = invoicenumber;
+    request.fields['quantity'] = quantity;
     request.fields['vendor_id'] = vendor_id;
     request.fields['fueltype_id'] = fueltype_id;
     request.fields['location_id'] = location_id;
     request.fields['fuel_rate'] = fuel_rate;
+    request.fields['value'] = value;
+    request.fields['gst'] = gst;
+    request.fields['gstAmount'] = gstAmount;
+    request.fields['totalValue'] = totalValue;
 
-    // Add files
+    // Add vehicle photo
     request.files.add(await http.MultipartFile.fromPath(
       'vehiclephoto',
       vehiclephoto.path,
       filename: basename(vehiclephoto.path),
     ));
 
-    request.files.add(await http.MultipartFile.fromPath(
-      'weightslip',
-      weightslip.path,
-      filename: basename(weightslip.path),
-    ));
+    if (invoicepdf != null && invoicepdf.existsSync()) {
+      request.files.add(await http.MultipartFile.fromPath(
+        'invoicepdf',
+        invoicepdf.path,
+        filename: basename(invoicepdf.path),
+      ));
+    }
 
-    // Send the request
     final streamedResponse = await request.send();
     final response = await http.Response.fromStream(streamedResponse);
-
-    // Log full response
-    print('Response Status Code: ${response.statusCode}');
-    print('Response Body: ${response.body}');
 
     if (response.statusCode != 201) {
       throw Exception('Failed to create supply log: ${response.body}');
@@ -111,49 +101,37 @@ class SupplylogApi {
   Future<void> editSupplyLog(
     String id,
     String date,
-    String vehiclenumber,
-    String vehicleweight,
+    String invoicenumber,
+    String quantity,
     String vendor_id,
     String location_id,
     String fueltype_id,
     String fuel_rate,
     String paid_amount,
+    String value,
+    String gst,
+    String gstAmount,
+    String totalValue,
     File vehiclephoto,
-    File weightslip,
+    File? invoicepdf,
   ) async {
     var uri = Uri.parse('$baseUrl/edit/$id');
     var request = http.MultipartRequest('PUT', uri);
 
-    // Log values before sending
-    print('--- Editing Supply Log ---');
-    print('ID: $id');
-    print('Date: $date');
-    print('Vehicle Number: $vehiclenumber');
-    print('Vehicle Weight: $vehicleweight');
-    print('Vendor ID: $vendor_id');
-    print('Location ID: $location_id');
-    print('Fuel Type ID: $fueltype_id');
-    print('Fuel Rate: $fuel_rate');
-    print('Vehicle Photo Exists: ${vehiclephoto.existsSync()}');
-    print('Vehicle Photo Path: ${vehiclephoto.path}');
-    print('Weight Slip Exists: ${weightslip.existsSync()}');
-    print('Weight Slip Path: ${weightslip.path}');
-    print('---------------------------');
-
-    // Add method override
     request.fields['_method'] = 'PUT';
-
-    // Add text fields
     request.fields['date'] = date;
-    request.fields['vehiclenumber'] = vehiclenumber;
-    request.fields['vehicleweight'] = vehicleweight;
+    request.fields['invoicenumber'] = invoicenumber;
+    request.fields['quantity'] = quantity;
     request.fields['vendor_id'] = vendor_id;
     request.fields['location_id'] = location_id;
     request.fields['fueltype_id'] = fueltype_id;
     request.fields['fuel_rate'] = fuel_rate;
     request.fields['paid_amount'] = paid_amount;
+    request.fields['value'] = value;
+    request.fields['gst'] = gst;
+    request.fields['gstAmount'] = gstAmount;
+    request.fields['totalValue'] = totalValue;
 
-    // Add files (only if the files are not null)
     if (vehiclephoto.existsSync()) {
       request.files.add(await http.MultipartFile.fromPath(
         'vehiclephoto',
@@ -162,20 +140,17 @@ class SupplylogApi {
       ));
     }
 
-    if (weightslip.existsSync()) {
+    // ✅ Add invoice PDF if present
+    if (invoicepdf != null && invoicepdf.existsSync()) {
       request.files.add(await http.MultipartFile.fromPath(
-        'weightslip',
-        weightslip.path,
-        filename: basename(weightslip.path),
+        'invoicepdf',
+        invoicepdf.path,
+        filename: basename(invoicepdf.path),
       ));
     }
 
-    // Send the request
     final streamedResponse = await request.send();
     final response = await http.Response.fromStream(streamedResponse);
-
-    print('Response status code: ${response.statusCode}');
-    print('Response body: ${response.body}');
 
     if (response.statusCode != 200) {
       throw Exception('Failed to edit supply log');
@@ -193,22 +168,14 @@ class SupplylogApi {
   Future<void> updateApprovalStatus(String id, bool isApproved) async {
     final uri = Uri.parse('$baseUrl/approve/$id');
 
-    try {
-      final response = await http.put(
-        uri,
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({'isApproved': isApproved}),
-      );
+    final response = await http.put(
+      uri,
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({'isApproved': isApproved}),
+    );
 
-      print('Approval update response: ${response.statusCode}');
-      print('Approval update body: ${response.body}');
-
-      if (response.statusCode != 200) {
-        throw Exception('Failed to update approval status');
-      }
-    } catch (e) {
-      print('Error updating approval: $e');
-      throw Exception('Error updating approval status');
+    if (response.statusCode != 200) {
+      throw Exception('Failed to update approval status');
     }
   }
 }

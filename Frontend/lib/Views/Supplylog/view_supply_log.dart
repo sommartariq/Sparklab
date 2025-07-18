@@ -144,7 +144,7 @@ class _ViewSupplyLogState extends State<ViewSupplyLog> {
 
                     _buildDetailCard('Vehicle Information', [
                       _buildDetailRow('Vehicle Number',
-                          supplyLog['vehiclenumber'] ?? 'N/A'),
+                          supplyLog['invoicenumber'] ?? 'N/A'),
                       _buildDetailRow('Vehicle Weight',
                           '${supplyLog['vehicleweight'] ?? 'N/A'} kg'),
                       _buildDetailRow(
@@ -306,7 +306,7 @@ class _ViewSupplyLogState extends State<ViewSupplyLog> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    'Vehicle: ${supplyLog['vehiclenumber'] ?? 'N/A'}',
+                    'Vehicle: ${supplyLog['invoicenumber'] ?? 'N/A'}',
                     style: const TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
@@ -379,9 +379,9 @@ class _ViewSupplyLogState extends State<ViewSupplyLog> {
         key: _scaffoldKey,
         drawer: CustomDrawer(),
         appBar: MyAppBar(
-        scaffoldKey: _scaffoldKey,
-        title: "Supply Logs",
-      ),
+          scaffoldKey: _scaffoldKey,
+          title: "Supply Logs",
+        ),
         body: _buildBody());
   }
 

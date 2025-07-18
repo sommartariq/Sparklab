@@ -1,15 +1,15 @@
 import 'package:get/get.dart';
-import 'package:mse/Payment/paymentlog.dart';
-import 'package:mse/Views/Admin/AdminRole.dart';
-import 'package:mse/Views/Admin/location.dart';
-import 'package:mse/Views/Auth/Login.dart';
-import 'package:mse/Views/Finance/dashboard.dart';
-import 'package:mse/Views/Homepage/dashboard.dart';
-import 'package:mse/Views/CEO/Dashboard.dart';
-import 'package:mse/Views/Permission/Role.dart';
-import 'package:mse/Views/Supplylog/supply_sheet.dart';
-import 'package:mse/Views/User/viewUser.dart';
-import 'package:mse/Widget/User/dashboard_user.dart';
+import 'package:mse_02/Payment/paymentlog.dart';
+import 'package:mse_02/Views/Admin/AdminRole.dart';
+import 'package:mse_02/Views/Admin/location.dart';
+import 'package:mse_02/Views/Auth/Login.dart';
+import 'package:mse_02/Views/Finance/dashboard.dart';
+import 'package:mse_02/Views/Homepage/dashboard.dart';
+import 'package:mse_02/Views/CEO/Dashboard.dart';
+import 'package:mse_02/Views/Permission/Role.dart';
+import 'package:mse_02/Views/Supplylog/supply_sheet.dart';
+import 'package:mse_02/Views/User/viewUser.dart';
+import 'package:mse_02/Widget/User/dashboard_user.dart';
 
 import '../Views/Admin/vendor.dart';
 import '../Views/FuelType/assignment.dart';

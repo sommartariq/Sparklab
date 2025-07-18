@@ -1,9 +1,10 @@
 import 'dart:io';
-
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:mse/Widget/Supplylog/date_fields.dart';
-import 'package:mse/Widget/Supplylog/image_picker.dart';
-import 'package:mse/Widget/Supplylog/text_fields.dart';
+import 'package:intl/intl.dart';
+import 'package:mse_02/Widget/Supplylog/date_fields.dart';
+import 'package:mse_02/Widget/Supplylog/image_picker.dart';
+import 'package:mse_02/Widget/Supplylog/text_fields.dart';
 import 'package:responsive_sizer/responsive_sizer.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -19,24 +20,32 @@ class SupplyLogSheet extends StatefulWidget {
 
   final void Function({
     required String date,
-    required String vehicleNumber,
-    required String vehicleWeight,
+    required String invoicenumber,
+    required String quantity,
     required String vendor,
     required String locationId,
     required String fueltypeId,
     required String rate,
+    required String value,
+    required String gst,
+    required String gstAmount,
+    required String totalValue,
     required File? vehicleImage,
-    required File? weighSlipImage,
+    required File? invoicepdf,
   }) onSave;
 
   final String? initialDate;
-  final String? initialVehicleNumber;
-  final String? initialVehicleWeight;
+  final String? initialinvoicenumber;
+  final String? initialquantity;
   final String? initialVendorId;
   final String? initialLocationId;
   final String? initialFueltypeId;
+  final String? initialValue;
+  final String? initialGst;
+  final String? initialGstAmount;
+  final String? initialTotalValue;
   final File? initialVehicleImage;
-  final File? initialWeighSlipImage;
+  final File? initialInvoicePdf;
   final String? initialRate;
 
   SupplyLogSheet({
@@ -44,14 +53,18 @@ class SupplyLogSheet extends StatefulWidget {
     required this.screenTitle,
     required this.onSave,
     this.initialDate,
-    this.initialVehicleNumber,
-    this.initialVehicleWeight,
+    this.initialinvoicenumber,
+    this.initialquantity,
     this.initialVendorId,
     this.initialLocationId,
     this.initialFueltypeId,
     this.initialRate,
     this.initialVehicleImage,
-    this.initialWeighSlipImage,
+    this.initialInvoicePdf,
+    this.initialValue,
+    this.initialGst,
+    this.initialGstAmount,
+    this.initialTotalValue,
   });
 
   @override
@@ -62,13 +75,16 @@ class _SupplyLogSheetState extends State<SupplyLogSheet> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
   final TextEditingController _dateController = TextEditingController();
-  final TextEditingController _vehiclenoController = TextEditingController();
-  final TextEditingController _vehicleweightController =
-      TextEditingController();
+  final TextEditingController _invoicenoController = TextEditingController();
+  final TextEditingController _quantityController = TextEditingController();
   final TextEditingController _rateController = TextEditingController();
+  final TextEditingController _valueController = TextEditingController();
+  final TextEditingController _gstController = TextEditingController();
+  final TextEditingController _totalValueController = TextEditingController();
+  final TextEditingController _gstAmountController = TextEditingController();
 
   File? _vehicleImage;
-  File? _weighSlipImage;
+  File? _invoicePdf;
 
   final VendorApiService _vendorApiService = VendorApiService();
   final LoactionApiService _locationApiService = LoactionApiService();
@@ -88,17 +104,40 @@ class _SupplyLogSheetState extends State<SupplyLogSheet> {
   bool _isLoadingVendors = false;
   String? _vendorError;
 
+  String _formatNumber(double number) {
+    final formatter = NumberFormat('###,###,###', 'en_IN');
+    return formatter.format(number.round());
+  }
+
+  void _updateValue() {
+    final quantity = double.tryParse(_quantityController.text) ?? 0;
+    final rate = double.tryParse(_rateController.text) ?? 0;
+    final gstPercent = double.tryParse(_gstController.text) ?? 0;
+
+    final baseValue = quantity * rate;
+    final gstAmount = baseValue * (gstPercent / 100);
+    final totalValue = baseValue + gstAmount;
+
+    _valueController.text = _formatNumber(baseValue);
+    _gstAmountController.text = _formatNumber(gstAmount);
+    _totalValueController.text = _formatNumber(totalValue);
+  }
+
   @override
   void initState() {
     super.initState();
 
-    // Pre-fill if editing
     _dateController.text = widget.initialDate ?? '';
-    _vehiclenoController.text = widget.initialVehicleNumber ?? '';
-    _vehicleweightController.text = widget.initialVehicleWeight ?? '';
+    _invoicenoController.text = widget.initialinvoicenumber ?? '';
+    _quantityController.text = widget.initialquantity ?? '';
     _rateController.text = widget.initialRate ?? '';
+    _valueController.text = widget.initialValue ?? '';
+    _gstController.text = widget.initialGst ?? '';
+    _totalValueController.text = widget.initialTotalValue ?? '';
 
-    // Fix: Better null handling for vendor ID
+    _quantityController.addListener(_updateValue);
+    _rateController.addListener(_updateValue);
+
     if (widget.initialVendorId != null && widget.initialVendorId!.isNotEmpty) {
       _selectedVendorId = int.tryParse(widget.initialVendorId!);
     }
@@ -108,14 +147,13 @@ class _SupplyLogSheetState extends State<SupplyLogSheet> {
       _selectedFuelTypeId = int.tryParse(widget.initialFueltypeId!);
     }
 
-    // Fix: Handle initial location ID from widget
     if (widget.initialLocationId != null &&
         widget.initialLocationId!.isNotEmpty) {
       _selectedLocationId = widget.initialLocationId;
     }
 
     _vehicleImage = widget.initialVehicleImage;
-    _weighSlipImage = widget.initialWeighSlipImage;
+    _invoicePdf = widget.initialInvoicePdf;
 
     _loadVendors();
     _loadUserLocation();
@@ -153,16 +191,32 @@ class _SupplyLogSheetState extends State<SupplyLogSheet> {
     }
   }
 
-  Future<void> _loadFuelTypes() async {
+    Future<void> _loadFuelTypes() async {
     setState(() => _isLoadingFuelTypes = true);
     try {
       final fuelTypes = await _fuelTypeApiService.fetchFuelTypes();
       final activeFuelTypes = fuelTypes
           .where((f) => f['active'] == 'Y' || f['active'] == true)
           .toList();
+
       setState(() {
         _fuelTypes = activeFuelTypes;
         _isLoadingFuelTypes = false;
+
+        // 👉 Auto-select LPG if no fuel type is pre-selected
+        if (_selectedFuelTypeId == null) {
+          final lpgFuel = _fuelTypes.firstWhere(
+            (f) => f['description'].toString().toLowerCase().contains('lpg'),
+            orElse: () => {},
+          );
+
+          if (lpgFuel.isNotEmpty) {
+            _selectedFuelTypeId = lpgFuel['id'] is int
+                ? lpgFuel['id']
+                : int.tryParse(lpgFuel['id'].toString());
+            _onFuelTypeChanged(_selectedFuelTypeId);
+          }
+        }
       });
     } catch (e) {
       setState(() {
@@ -171,7 +225,7 @@ class _SupplyLogSheetState extends State<SupplyLogSheet> {
       });
     }
   }
-
+  
   Future<void> _loadVendors() async {
     setState(() => _isLoadingVendors = true);
     try {
@@ -195,15 +249,43 @@ class _SupplyLogSheetState extends State<SupplyLogSheet> {
     }
   }
 
+  @override
+  void dispose() {
+    _quantityController.removeListener(_updateValue);
+    _rateController.removeListener(_updateValue);
+    _gstAmountController.dispose();
+
+    _dateController.dispose();
+    _gstController.dispose();
+    _totalValueController.dispose();
+    _invoicenoController.dispose();
+    _quantityController.dispose();
+    _rateController.dispose();
+    _valueController.dispose();
+    super.dispose();
+  }
+
   Future<void> _handleImagePick(bool isVehicle) async {
     File? selectedImage = await ImagePickerHelper.pickImage(context);
     if (selectedImage != null) {
       setState(() {
         if (isVehicle) {
           _vehicleImage = selectedImage;
-        } else {
-          _weighSlipImage = selectedImage;
         }
+      });
+    }
+  }
+
+  // ✅ New: Handle PDF picking
+  Future<void> _handlePdfPick() async {
+    FilePickerResult? result = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['pdf'],
+    );
+
+    if (result != null && result.files.single.path != null) {
+      setState(() {
+        _invoicePdf = File(result.files.single.path!);
       });
     }
   }
@@ -212,22 +294,20 @@ class _SupplyLogSheetState extends State<SupplyLogSheet> {
     String vendorId = _selectedVendorId?.toString() ?? '';
     String locationId = _selectedLocationId?.toString() ?? '';
 
-    // Debug print to verify values
-    print('Saving with:');
-    print('Location ID: $locationId');
-    print('Rate: ${_rateController.text}');
-    print('Fuel Type ID: ${_selectedFuelTypeId?.toString() ?? ""}');
-
     widget.onSave(
       date: _dateController.text,
-      vehicleNumber: _vehiclenoController.text,
-      vehicleWeight: _vehicleweightController.text,
+      invoicenumber: _invoicenoController.text,
+      quantity: _quantityController.text,
       vendor: vendorId,
       locationId: locationId,
       fueltypeId: _selectedFuelTypeId?.toString() ?? '',
       rate: _rateController.text,
+      value: _valueController.text,
+      gst: _gstController.text,
+      gstAmount: _gstAmountController.text,
+      totalValue: _totalValueController.text,
       vehicleImage: _vehicleImage,
-      weighSlipImage: _weighSlipImage,
+      invoicepdf: _invoicePdf,
     );
   }
 
@@ -242,18 +322,24 @@ class _SupplyLogSheetState extends State<SupplyLogSheet> {
           orElse: () => {},
         );
 
-        print('Selected fuel: $selectedFuel'); // Debug print
-
-        if (selectedFuel.isNotEmpty && selectedFuel['rate'] != null) {
-          final rateValue = selectedFuel['rate'].toString();
+        if (selectedFuel.isNotEmpty) {
+          // Set rate
+          final rateValue = selectedFuel['rate']?.toString() ?? '';
           _rateController.text = rateValue;
-          print('Setting rate to: $rateValue'); // Debug print
+
+          // Set GST
+          final gstValue = selectedFuel['gst']?.toString() ?? '0';
+          _gstController.text = gstValue;
+
+          // Update value fields
+          _updateValue();
         } else {
           _rateController.text = '';
-          print('No rate found for selected fuel type'); // Debug print
+          _gstController.text = '';
         }
       } else {
         _rateController.text = '';
+        _gstController.text = '';
       }
     });
   }
@@ -266,6 +352,7 @@ class _SupplyLogSheetState extends State<SupplyLogSheet> {
     required bool isLoading,
     String? error,
     required IconData icon,
+    required bool enabled,
   }) {
     if (isLoading) {
       return const Center(child: CircularProgressIndicator());
@@ -304,7 +391,7 @@ class _SupplyLogSheetState extends State<SupplyLogSheet> {
                     child: Text(name, style: TextStyle(fontSize: 16.sp)),
                   );
                 }).toList(),
-                onChanged: onChanged,
+                onChanged: enabled ? onChanged : null,
               ),
             ),
           ),
@@ -374,6 +461,7 @@ class _SupplyLogSheetState extends State<SupplyLogSheet> {
               ],
             ),
             SizedBox(height: 1.h),
+            SizedBox(height: 1.h),
 
             // 🔄 Scrollable Form Section
             Expanded(
@@ -391,30 +479,32 @@ class _SupplyLogSheetState extends State<SupplyLogSheet> {
                       controller: _dateController,
                     ),
                     SizedBox(height: 2.h),
-                    Text("Vehicle Number",
+                    Text("Invocie Number",
                         style: TextStyle(
                             fontWeight: FontWeight.bold, fontSize: 18.sp)),
                     SimpleTextField(
-                      icon: Icons.directions_car,
+                      icon: Icons.receipt_long,
                       size: 24,
                       keyboardType: TextInputType.text,
-                      labelText: 'Enter Vehicle Number',
+                      labelText: 'Enter Invoice Number',
                       obscureText: false,
-                      controller: _vehiclenoController,
+                      controller: _invoicenoController,
                       validator: (value) => null,
+                      enabled: true,
                     ),
                     SizedBox(height: 2.h),
-                    Text("Vehicle Weight (KG)",
+                    Text("Quantity",
                         style: TextStyle(
                             fontWeight: FontWeight.bold, fontSize: 18.sp)),
                     SimpleTextField(
-                      icon: Icons.directions_car_outlined,
+                      icon: Icons.numbers,
                       size: 24,
                       keyboardType: TextInputType.number,
-                      labelText: 'Enter Vehicle Weight (KG)',
+                      labelText: 'Enter Quantity',
                       obscureText: false,
-                      controller: _vehicleweightController,
+                      controller: _quantityController,
                       validator: (value) => null,
+                      enabled: true,
                     ),
                     SizedBox(height: 2.h),
                     Text("Vendor",
@@ -429,6 +519,7 @@ class _SupplyLogSheetState extends State<SupplyLogSheet> {
                       isLoading: _isLoadingVendors,
                       error: _vendorError,
                       icon: Icons.person,
+                      enabled: true,
                     ),
                     SizedBox(height: 2.h),
                     Text("Fuel Type",
@@ -442,15 +533,86 @@ class _SupplyLogSheetState extends State<SupplyLogSheet> {
                       isLoading: _isLoadingFuelTypes,
                       error: _fuelTypeError,
                       icon: Icons.local_gas_station,
+                      enabled: false,
+                    ),
+                    SizedBox(height: 2.h),
+                    Text("Rate",
+                        style: TextStyle(
+                            fontWeight: FontWeight.bold, fontSize: 18.sp)),
+                    SimpleTextField(
+                      icon: Icons.attach_money,
+                      size: 24,
+                      keyboardType: TextInputType.number,
+                      labelText: 'Rate',
+                      obscureText: false,
+                      controller: _rateController,
+                      validator: (value) => null,
+                      enabled: false,
+                    ),
+                    SizedBox(height: 2.h),
+                    Text("Value (Excl. GST)",
+                        style: TextStyle(
+                            fontWeight: FontWeight.bold, fontSize: 18.sp)),
+                    SimpleTextField(
+                      icon: Icons.calculate,
+                      size: 24,
+                      keyboardType: TextInputType.number,
+                      labelText: 'Value (Excl. GST)',
+                      obscureText: false,
+                      controller: _valueController,
+                      validator: (value) => null,
+                      enabled: false, // read-only
+                    ),
+                    SizedBox(height: 2.h),
+                    Text("GST (%)",
+                        style: TextStyle(
+                            fontWeight: FontWeight.bold, fontSize: 18.sp)),
+                    SimpleTextField(
+                      icon: Icons.percent,
+                      size: 24,
+                      keyboardType: TextInputType.number,
+                      labelText: 'GST (%)',
+                      obscureText: false,
+                      controller: _gstController,
+                      validator: (value) => null,
+                      enabled: false, // Read-only
+                    ),
+                    SizedBox(height: 2.h),
+                    Text("GST Amount",
+                        style: TextStyle(
+                            fontWeight: FontWeight.bold, fontSize: 18.sp)),
+                    SimpleTextField(
+                      icon: Icons.receipt,
+                      size: 24,
+                      keyboardType: TextInputType.number,
+                      labelText: 'GST Amount',
+                      obscureText: false,
+                      controller: _gstAmountController,
+                      validator: (value) => null,
+                      enabled: false, // Read-only
+                    ),
+                    SizedBox(height: 2.h),
+                    Text("Total Value (Incl. GST)",
+                        style: TextStyle(
+                            fontWeight: FontWeight.bold, fontSize: 18.sp)),
+                    SimpleTextField(
+                      icon: Icons.money,
+                      size: 24,
+                      keyboardType: TextInputType.number,
+                      labelText: 'Total Value (Incl. GST)',
+                      obscureText: false,
+                      controller: _totalValueController,
+                      validator: (value) => null,
+                      enabled: false, // Read-only
                     ),
                     SizedBox(height: 3.h),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                       children: [
-                        _buildImageSelector("Vehicle Photo", _vehicleImage,
+                        _buildImageSelector("Invoice Photo", _vehicleImage,
                             () => _handleImagePick(true)),
-                        _buildImageSelector("Weight Slip", _weighSlipImage,
-                            () => _handleImagePick(false)),
+                        _buildPdfSelector(
+                            "Invoice PDF", _invoicePdf, _handlePdfPick),
                       ],
                     ),
                     SizedBox(height: 3.h),
@@ -495,6 +657,34 @@ class _SupplyLogSheetState extends State<SupplyLogSheet> {
           child: IconButton(
             onPressed: onTap,
             icon: Icon(image != null ? Icons.check_circle : Icons.image,
+                size: 36),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // ✅ New: Build PDF picker widget
+  Widget _buildPdfSelector(String label, File? pdfFile, VoidCallback onTap) {
+    return Column(
+      children: [
+        Text(label, style: const TextStyle(fontWeight: FontWeight.w500)),
+        const SizedBox(height: 8),
+        Container(
+          width: 60,
+          height: 60,
+          decoration: BoxDecoration(
+            color: pdfFile != null
+                ? Colors.green.withOpacity(0.1)
+                : Colors.grey.withOpacity(0.1),
+            border: Border.all(
+                color: pdfFile != null ? Colors.green : Colors.grey, width: 2),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: IconButton(
+            onPressed: onTap,
+            icon: Icon(
+                pdfFile != null ? Icons.check_circle : Icons.picture_as_pdf,
                 size: 36),
           ),
         ),

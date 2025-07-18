@@ -8,7 +8,8 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:intl/intl.dart';
 
 class PdfGeneratorService {
-  static Future<void> generateAndDownloadInvoice(Map<String, dynamic> supplyLog) async {
+  static Future<void> generateAndDownloadInvoice(
+      Map<String, dynamic> supplyLog) async {
     try {
       // Request storage permission
       if (Platform.isAndroid) {
@@ -23,7 +24,7 @@ class PdfGeneratorService {
 
       // Create PDF document
       final pdf = pw.Document();
-      
+
       // Load company logo (optional)
       Uint8List? logoBytes;
       try {
@@ -80,9 +81,9 @@ class PdfGeneratorService {
                     ),
                   ],
                 ),
-                
+
                 pw.SizedBox(height: 30),
-                
+
                 // Vendor Information
                 pw.Container(
                   padding: const pw.EdgeInsets.all(15),
@@ -101,14 +102,16 @@ class PdfGeneratorService {
                         ),
                       ),
                       pw.SizedBox(height: 10),
-                      pw.Text('Vendor: ${supplyLog['vendor_description'] ?? 'N/A'}'),
-                      pw.Text('Location: ${supplyLog['location_description'] ?? 'N/A'}'),
+                      pw.Text(
+                          'Vendor: ${supplyLog['vendor_description'] ?? 'N/A'}'),
+                      pw.Text(
+                          'Location: ${supplyLog['location_description'] ?? 'N/A'}'),
                     ],
                   ),
                 ),
-                
+
                 pw.SizedBox(height: 20),
-                
+
                 // Supply Details Table
                 pw.Text(
                   'Supply Details',
@@ -118,13 +121,14 @@ class PdfGeneratorService {
                   ),
                 ),
                 pw.SizedBox(height: 10),
-                
+
                 pw.Table(
                   border: pw.TableBorder.all(color: PdfColors.grey300),
                   children: [
                     // Header row
                     pw.TableRow(
-                      decoration: const pw.BoxDecoration(color: PdfColors.grey100),
+                      decoration:
+                          const pw.BoxDecoration(color: PdfColors.grey100),
                       children: [
                         _buildTableCell('Description', isHeader: true),
                         _buildTableCell('Details', isHeader: true),
@@ -133,24 +137,31 @@ class PdfGeneratorService {
                     // Data rows
                     pw.TableRow(children: [
                       _buildTableCell('Vehicle Number'),
-                      _buildTableCell(supplyLog['vehiclenumber']?.toString() ?? 'N/A'),
+                      _buildTableCell(
+                          supplyLog['invoicenumber']?.toString() ?? 'N/A'),
                     ]),
                     pw.TableRow(children: [
                       _buildTableCell('Vehicle Weight'),
-                      _buildTableCell('${supplyLog['vehicleweight']?.toString() ?? 'N/A'} kg'),
+                      _buildTableCell(
+                          '${supplyLog['vehicleweight']?.toString() ?? 'N/A'} kg'),
                     ]),
                     pw.TableRow(children: [
                       _buildTableCell('Fuel Type'),
-                      _buildTableCell(supplyLog['fueltype_description']?.toString() ?? 'N/A'),
+                      _buildTableCell(
+                          supplyLog['fueltype_description']?.toString() ??
+                              'N/A'),
                     ]),
                     pw.TableRow(children: [
                       _buildTableCell('Fuel Rate'),
                       // ignore: unnecessary_string_interpolations
-                      _buildTableCell('${supplyLog['fuel_rate']?.toString() ?? 'N/A'}'),
+                      _buildTableCell(
+                          '${supplyLog['fuel_rate']?.toString() ?? 'N/A'}'),
                     ]),
                     pw.TableRow(children: [
                       _buildTableCell('Status'),
-                      _buildTableCell(supplyLog['isApproved'] == true ? 'Approved' : 'Unapproved'),
+                      _buildTableCell(supplyLog['isApproved'] == true
+                          ? 'Approved'
+                          : 'Unapproved'),
                     ]),
                     pw.TableRow(children: [
                       _buildTableCell('Supply Date'),
@@ -158,9 +169,9 @@ class PdfGeneratorService {
                     ]),
                   ],
                 ),
-                
+
                 pw.SizedBox(height: 30),
-                
+
                 // Footer
                 pw.Spacer(),
                 pw.Container(
@@ -182,7 +193,6 @@ class PdfGeneratorService {
 
       // Save PDF to device
       await _savePdfToDevice(pdf, supplyLog);
-      
     } catch (e) {
       throw Exception('Failed to generate PDF: $e');
     }
@@ -210,24 +220,26 @@ class PdfGeneratorService {
     }
   }
 
-  static Future<void> _savePdfToDevice(pw.Document pdf, Map<String, dynamic> supplyLog) async {
+  static Future<void> _savePdfToDevice(
+      pw.Document pdf, Map<String, dynamic> supplyLog) async {
     try {
       final Uint8List bytes = await pdf.save();
-      
+
       // Generate filename
-      String fileName = 'Invoice_${supplyLog['vendor_description']?.toString().replaceAll(' ', '_') ?? 'Unknown'}_${DateTime.now().millisecondsSinceEpoch}.pdf';
-      
+      String fileName =
+          'Invoice_${supplyLog['vendor_description']?.toString().replaceAll(' ', '_') ?? 'Unknown'}_${DateTime.now().millisecondsSinceEpoch}.pdf';
+
       if (Platform.isAndroid) {
         // For Android, save to Downloads folder
         final Directory? downloadsDir = await getExternalStorageDirectory();
         if (downloadsDir != null) {
           final String downloadsPath = '/storage/emulated/0/Download';
           final Directory downloadDir = Directory(downloadsPath);
-          
+
           if (await downloadDir.exists()) {
             final File file = File('${downloadDir.path}/$fileName');
             await file.writeAsBytes(bytes);
-            
+
             // Open the PDF file
             await OpenFile.open(file.path);
           } else {
@@ -242,11 +254,10 @@ class PdfGeneratorService {
         final Directory appDocDir = await getApplicationDocumentsDirectory();
         final File file = File('${appDocDir.path}/$fileName');
         await file.writeAsBytes(bytes);
-        
+
         // Open the PDF file
         await OpenFile.open(file.path);
       }
-      
     } catch (e) {
       throw Exception('Failed to save PDF: $e');
     }

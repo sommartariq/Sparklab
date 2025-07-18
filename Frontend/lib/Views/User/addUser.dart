@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:mse/Views/User/viewUser.dart';
+import 'package:mse_02/Views/User/viewUser.dart';
 import '../../Api/register.dart';
 import '../../Helper/showTopSnackBar.dart';
 import '../../Widget/User/usermanagement.dart';

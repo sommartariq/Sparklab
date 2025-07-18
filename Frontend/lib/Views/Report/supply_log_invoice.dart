@@ -521,7 +521,7 @@ class _SupplyLogInvoiceState extends State<SupplyLogInvoice> {
               SizedBox(width: 2.w),
               Expanded(
                 child: Text(
-                  '${log['vehiclenumber']}',
+                  '${log['invoicenumber']}',
                   style: TextStyle(fontSize: 14.sp),
                   overflow: TextOverflow.ellipsis,
                 ),

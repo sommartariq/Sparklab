@@ -6,6 +6,7 @@ class SimpleTextField extends StatelessWidget {
   final bool obscureText;
   final IconData icon;
   final double size;
+  final bool enabled;
   final TextEditingController controller;
   final FormFieldValidator<String>? validator;
 
@@ -18,6 +19,7 @@ class SimpleTextField extends StatelessWidget {
     required this.obscureText,
     required this.controller,
     this.validator,
+    required this.enabled,
   }) : super(key: key);
 
   @override
@@ -29,6 +31,7 @@ class SimpleTextField extends StatelessWidget {
       obscureText: obscureText,
       validator: validator,
       style: const TextStyle(fontSize: 14),
+      enabled: enabled,
       decoration: InputDecoration(
         fillColor: const Color(0xffE7E7F2),
         filled: true,

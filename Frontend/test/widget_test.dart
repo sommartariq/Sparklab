@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mse/main.dart';
+import 'package:mse_02/main.dart';
 
 void main() {
   testWidgets('App launches with correct initial route',

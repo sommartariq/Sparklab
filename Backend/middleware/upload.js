@@ -4,7 +4,7 @@ const fs = require("fs");
 
 // Create folders if they don't exist
 const createFolders = () => {
-  const folders = ["uploads/vehiclephoto", "uploads/weightslip"];
+  const folders = ["uploads/vehiclephoto", "uploads/weightslip", "uploads/invoicepdf"];
   folders.forEach((folder) => {
     if (!fs.existsSync(folder)) {
       fs.mkdirSync(folder, { recursive: true });
@@ -17,13 +17,15 @@ const storage = multer.diskStorage({
   destination: function (req, file, cb) {
     let folder = "uploads/";
 
-    // Determine folder based on field name
     if (file.fieldname === "vehiclephoto") {
       folder += "vehiclephoto";
     } else if (file.fieldname === "weightslip") {
       folder += "weightslip";
+    } else if (file.fieldname === "invoicepdf") {
+      folder += "invoicepdf";
     }
 
+    fs.mkdirSync(folder, { recursive: true });
     cb(null, folder);
   },
   filename: function (req, file, cb) {

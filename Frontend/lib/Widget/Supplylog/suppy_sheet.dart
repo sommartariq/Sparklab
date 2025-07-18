@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:mse/Widget/Supplylog/date_fields.dart';
-import 'package:mse/Widget/Supplylog/time_fields.dart';
+import 'package:mse_02/Widget/Supplylog/date_fields.dart';
+import 'package:mse_02/Widget/Supplylog/time_fields.dart';
 import 'package:responsive_sizer/responsive_sizer.dart';
 import '../Bar/appbar.dart';
 import '../Drawer/custom_drawer.dart';

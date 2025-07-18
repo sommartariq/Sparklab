@@ -23,7 +23,7 @@ class _DashboardUserState extends State<DashboardUser> {
   int get totalLogs => _supplyLogs.length;
 
   int get uniqueVehicles =>
-      _supplyLogs.map((e) => e['vehiclenumber']).toSet().length;
+      _supplyLogs.map((e) => e['invoicenumber']).toSet().length;
 
   int get uniqueVendors =>
       _supplyLogs.map((e) => e['vendor_id']).toSet().length;
@@ -136,7 +136,7 @@ class _DashboardUserState extends State<DashboardUser> {
                           ),
                           title: Text("Vendor: ${log['vendor_description']}"),
                           subtitle: Text(
-                              "Vehicle: ${log['vehiclenumber']}\nLocation: ${log['location_description']}\nDate: ${formatDate(log['date'])}"),
+                              "Vehicle: ${log['invoicenumber']}\nLocation: ${log['location_description']}\nDate: ${formatDate(log['date'])}"),
                         );
                       },
                     ),

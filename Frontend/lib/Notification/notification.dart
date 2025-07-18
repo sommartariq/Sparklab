@@ -11,7 +11,7 @@ class NotificationService {
   // Initialize notifications
   Future<void> initialize() async {
     const AndroidInitializationSettings initializationSettingsAndroid =
-        AndroidInitializationSettings('@mipmap/ic_launcher');
+        AndroidInitializationSettings('ic_launcher');
 
     const InitializationSettings initializationSettings =
         InitializationSettings(
@@ -95,7 +95,7 @@ class NotificationService {
     required String vendorName,
     required double paidAmount,
     required double remainingAmount,
-    required String vehicleNumber,
+    required String invoicenumber,
     bool isFullyPaid = false,
     String Function(double)? formatAmount,
   }) async {
@@ -112,11 +112,11 @@ class NotificationService {
     if (isFullyPaid) {
       title = 'Payment Completed';
       body =
-          '$vendorName has fully paid Rs ${formatter(paidAmount)} for vehicle $vehicleNumber';
+          '$vendorName has fully paid Rs ${formatter(paidAmount)} for vehicle $invoicenumber';
     } else {
       title = 'Payment Updated';
       body =
-          '$vendorName paid Rs ${formatter(paidAmount)} for vehicle $vehicleNumber. Remaining: Rs ${formatter(remainingAmount)}';
+          '$vendorName paid Rs ${formatter(paidAmount)} for vehicle $invoicenumber. Remaining: Rs ${formatter(remainingAmount)}';
     }
 
     await showNotification(
@@ -131,14 +131,14 @@ class NotificationService {
 
   Future<void> showApprovalNotification({
     required String vendorName,
-    required String vehicleNumber,
+    required String invoicenumber,
     required double fuelRate,
     required bool isApproved,
   }) async {
     final String title = isApproved ? 'Approval Revoked' : 'Approval Granted';
     final String body = isApproved
-        ? '$vendorName\'s approval has been revoked for vehicle $vehicleNumber.'
-        : '$vendorName has been approved for vehicle $vehicleNumber against the rate $fuelRate.';
+        ? '$vendorName\'s approval has been revoked for vehicle $invoicenumber.'
+        : '$vendorName has been approved for vehicle $invoicenumber against the rate $fuelRate.';
 
     final AndroidNotificationDetails androidDetails =
         AndroidNotificationDetails(
@@ -148,7 +148,7 @@ class NotificationService {
       importance: Importance.high,
       priority: Priority.high,
       showWhen: true,
-      icon: '@mipmap/ic_launcher',
+      icon: 'ic_launcher',
       styleInformation: BigTextStyleInformation(
         body,
         contentTitle: title,
@@ -168,14 +168,14 @@ class NotificationService {
 
   Future<void> notifyRolesOnVendorSave({
     required String vendorName,
-    required String vehicleNumber,
+    required String invoicenumber,
     required bool isNew,
     required List<int> roleIds,
   }) async {
     final String title = isNew ? 'New Vendor Created' : 'Vendor Updated';
     final String body = isNew
-        ? 'A new vendor "$vendorName" with vehicle $vehicleNumber has been created.'
-        : 'Vendor "$vendorName" with vehicle $vehicleNumber has been updated.';
+        ? 'A new vendor "$vendorName" with vehicle $invoicenumber has been created.'
+        : 'Vendor "$vendorName" with vehicle $invoicenumber has been updated.';
 
     await showNotification(
       title: title,

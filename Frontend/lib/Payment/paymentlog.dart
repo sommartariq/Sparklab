@@ -309,10 +309,10 @@ class _PaymentLogState extends State<PaymentLog> {
 
       // API call code (same as before)
       final vehiclePhotoName = log['vehiclephoto']?.toString() ?? '';
-      final weightSlipName = log['weightslip']?.toString() ?? '';
+      final invoicepdfName = log['invoicepdf']?.toString() ?? '';
 
       File? vehiclePhoto;
-      File? weightSlip;
+      File? invoicepdf;
 
       if (vehiclePhotoName.isNotEmpty) {
         final vehiclePhotoPath =
@@ -322,25 +322,29 @@ class _PaymentLogState extends State<PaymentLog> {
         }
       }
 
-      if (weightSlipName.isNotEmpty) {
-        final weightSlipPath = '/storage/emulated/0/Download/$weightSlipName';
-        if (await File(weightSlipPath).exists()) {
-          weightSlip = File(weightSlipPath);
+      if (invoicepdfName.isNotEmpty) {
+        final invoicepdfPath = '/storage/emulated/0/Download/$invoicepdfName';
+        if (await File(invoicepdfPath).exists()) {
+          invoicepdf = File(invoicepdfPath);
         }
       }
 
       await _api.editSupplyLog(
         logId,
         log['date']?.toString() ?? '',
-        log['vehiclenumber']?.toString() ?? '',
+        log['invoicenumber']?.toString() ?? '',
         log['vehicleweight']?.toString() ?? '',
         log['vendor_id']?.toString() ?? '',
         log['location_id']?.toString() ?? '',
         log['fueltype_id']?.toString() ?? '',
-        log['fuel_rate']?.toString() ?? '0',
+        log['fuel_rate']?.toString() ?? '',
+        log['value']?.toString() ?? '',
+        log['gst']?.toString() ?? '',
+        log['gstAmount']?.toString() ?? '',
+        log['totalValue']?.toString() ?? '',
         newPaidAmount.toString(),
         vehiclePhoto ?? File(''),
-        weightSlip ?? File(''),
+        invoicepdf ?? File(''),
       );
 
       showTopMessage(context, 'Paid amount updated successfully');
@@ -352,7 +356,7 @@ class _PaymentLogState extends State<PaymentLog> {
         vendorName: log['vendor_description'] ?? 'Unknown Vendor',
         paidAmount: newPaidAmount,
         remainingAmount: remainingAmount,
-        vehicleNumber: log['vehiclenumber'] ?? 'Unknown',
+        invoicenumber: log['invoicenumber'] ?? 'Unknown',
         isFullyPaid: isFullyPaid,
         formatAmount: formatAmount,
       );
@@ -405,10 +409,10 @@ class _PaymentLogState extends State<PaymentLog> {
 
       // API call
       final vehiclePhotoName = log['vehiclephoto']?.toString() ?? '';
-      final weightSlipName = log['weightslip']?.toString() ?? '';
+      final invoicepdfName = log['invoicepdf']?.toString() ?? '';
 
       File? vehiclePhoto;
-      File? weightSlip;
+      File? invoicepdf;
 
       if (vehiclePhotoName.isNotEmpty) {
         final vehiclePhotoPath =
@@ -418,25 +422,29 @@ class _PaymentLogState extends State<PaymentLog> {
         }
       }
 
-      if (weightSlipName.isNotEmpty) {
-        final weightSlipPath = '/storage/emulated/0/Download/$weightSlipName';
-        if (await File(weightSlipPath).exists()) {
-          weightSlip = File(weightSlipPath);
+      if (invoicepdfName.isNotEmpty) {
+        final invoicepdfPath = '/storage/emulated/0/Download/$invoicepdfName';
+        if (await File(invoicepdfPath).exists()) {
+          invoicepdf = File(invoicepdfPath);
         }
       }
 
       await _api.editSupplyLog(
         logId,
         log['date']?.toString() ?? '',
-        log['vehiclenumber']?.toString() ?? '',
+        log['invoicenumber']?.toString() ?? '',
         log['vehicleweight']?.toString() ?? '',
         log['vendor_id']?.toString() ?? '',
         log['location_id']?.toString() ?? '',
         log['fueltype_id']?.toString() ?? '',
-        log['fuel_rate']?.toString() ?? '0',
+        log['fuel_rate']?.toString() ?? '',
+        log['value']?.toString() ?? '',
+        log['gst']?.toString() ?? '',
+        log['gstAmount']?.toString() ?? '',
+        log['totalValue']?.toString() ?? '',
         newPaidAmount.toString(),
         vehiclePhoto ?? File(''),
-        weightSlip ?? File(''),
+        invoicepdf ?? File(''),
       );
 
       showTopMessage(
@@ -449,7 +457,7 @@ class _PaymentLogState extends State<PaymentLog> {
         vendorName: log['vendor_description'] ?? 'Unknown Vendor',
         paidAmount: newPaidAmount,
         remainingAmount: remainingAmount,
-        vehicleNumber: log['vehiclenumber'] ?? 'Unknown',
+        invoicenumber: log['invoicenumber'] ?? 'Unknown',
         isFullyPaid: isFullyPaid,
         formatAmount: formatAmount,
       );
@@ -849,7 +857,7 @@ class _PaymentLogState extends State<PaymentLog> {
                     Icon(Icons.local_shipping,
                         size: 16, color: Colors.grey.shade600),
                     const SizedBox(width: 8),
-                    Text(log['vehiclenumber'] ?? 'Unknown Vehicle'),
+                    Text(log['invoicenumber'] ?? 'Unknown Vehicle'),
                   ],
                 ),
                 SizedBox(height: 4),

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:mse/Views/FuelType/fuel_type.dart';
+import 'package:mse_02/Views/FuelType/fuel_type.dart';
 import 'package:responsive_sizer/responsive_sizer.dart';
 import '../../Api/fueltypes.dart';
 import '../../Api/WhatsAppSupport.dart';

@@ -19,7 +19,6 @@ class _AddSupplyLogState extends State<AddSupplyLog> {
   bool get isEditMode => widget.existingLog != null;
   bool _isLoading = false;
   File? _vehicleImage;
-  File? _weighSlipImage;
   final NotificationService _notificationService = NotificationService();
 
   @override
@@ -28,49 +27,62 @@ class _AddSupplyLogState extends State<AddSupplyLog> {
     // Load existing images if editing
     if (isEditMode) {
       final vehiclePath = widget.existingLog?['vehiclephoto'];
-      final weightSlipPath = widget.existingLog?['weightslip'];
+      final invoicepdf = widget.existingLog?['invoicepdf'];
 
       if (vehiclePath != null && vehiclePath.isNotEmpty) {
         _vehicleImage = File(vehiclePath); // Adjust this for network use
       }
-      if (weightSlipPath != null && weightSlipPath.isNotEmpty) {
-        _weighSlipImage = File(weightSlipPath); // Adjust for network use
+
+      if (invoicepdf != null && invoicepdf.isNotEmpty) {
+        _vehicleImage = File(invoicepdf); // Adjust this for network use
       }
     }
   }
 
   Future<void> _handleSave({
     required String date,
-    required String vehicleNumber,
-    required String vehicleWeight,
+    required String invoicenumber,
+    required String quantity,
     required String vendor,
     required String locationId,
     required String fueltypeId,
     required String rate,
+    required String value,
+    required String gst,
+    required String gstAmount,
+    required String totalValue,
     required File? vehicleImage,
-    required File? weighSlipImage,
+    required File? invoicepdf,
   }) async {
     if (date.isEmpty ||
-        vehicleNumber.isEmpty ||
-        vehicleWeight.isEmpty ||
+        invoicenumber.isEmpty ||
+        quantity.isEmpty ||
         vendor.isEmpty ||
         locationId.isEmpty ||
         fueltypeId.isEmpty ||
         rate.isEmpty ||
-        vehicleImage == null ||
-        weighSlipImage == null) {
+        value.isEmpty ||
+        gst.isEmpty ||
+        gstAmount.isEmpty ||
+        totalValue.isEmpty ||
+        vehicleImage == null || 
+        invoicepdf == null) {
       String errorMessage = 'Please complete the following:\n';
       List<String> missingFields = [];
 
       if (date.isEmpty) missingFields.add('• Select date');
-      if (vehicleNumber.isEmpty) missingFields.add('• Enter vehicle number');
-      if (vehicleWeight.isEmpty) missingFields.add('• Enter vehicle weight');
+      if (invoicenumber.isEmpty) missingFields.add('• Enter invoice number');
+      if (quantity.isEmpty) missingFields.add('• Enter Quantity');
       if (vendor.isEmpty) missingFields.add('• Select vendor');
       if (locationId.isEmpty) missingFields.add('• Select location');
       if (fueltypeId.isEmpty) missingFields.add('• Select fuel type');
       if (rate.isEmpty) missingFields.add('• Enter rate');
-      if (vehicleImage == null) missingFields.add('• Take vehicle photo');
-      if (weighSlipImage == null) missingFields.add('• Take weight slip photo');
+      if (value.isEmpty) missingFields.add('• Enter value');
+      if (gst.isEmpty) missingFields.add('• Enter GST');
+      if (gstAmount.isEmpty) missingFields.add('• Enter GST amount');
+      if (totalValue.isEmpty) missingFields.add('• Enter total value');
+      if (vehicleImage == null) missingFields.add('• Take invoice photo');
+      if (invoicepdf == null) missingFields.add('• Take vehicle photo');
 
       errorMessage += missingFields.join('\n');
 
@@ -78,9 +90,8 @@ class _AddSupplyLogState extends State<AddSupplyLog> {
       return;
     }
 
-    if (double.tryParse(vehicleWeight) == null) {
-      showTopMessage(
-          context, "Please enter a valid vehicle weight (numbers only)",
+    if (double.tryParse(quantity) == null) {
+      showTopMessage(context, "Please enter a valid quantity (numbers only)",
           isError: true);
       return;
     }
@@ -96,36 +107,44 @@ class _AddSupplyLogState extends State<AddSupplyLog> {
         await _supplylogApi.editSupplyLog(
           id,
           date,
-          vehicleNumber,
-          vehicleWeight,
+          invoicenumber,
+          quantity,
           vendor,
           locationId,
           fueltypeId,
           rate,
           paidAmount,
+          value,
+          gst,
+          gstAmount,
+          totalValue,
           vehicleImage,
-          weighSlipImage,
+          invoicepdf,
         );
       } else {
         await _supplylogApi.createSupplyLog(
           date,
-          vehicleNumber,
-          vehicleWeight,
+          invoicenumber,
+          quantity,
           vendor,
           locationId,
           fueltypeId,
           rate,
+          value,
+          gst,
+          gstAmount,
+          totalValue,
           vehicleImage,
-          weighSlipImage,
+          invoicepdf,
         );
       }
 
-      await _notificationService.notifyRolesOnVendorSave(
-        vendorName: vendor,
-        vehicleNumber: vehicleNumber,
-        isNew: !isEditMode,
-        roleIds: [13, 17],
-      );
+      // await _notificationService.notifyRolesOnVendorSave(
+      //   vendorName: vendor,
+      //   invoicenumber: invoicenumber,
+      //   isNew: !isEditMode,
+      //   roleIds: [13, 17],
+      // );
 
       showTopMessage(
               context,
@@ -150,16 +169,13 @@ class _AddSupplyLogState extends State<AddSupplyLog> {
           screenTitle: isEditMode ? "Edit Supply Log" : "Add Supply Log",
           onSave: _handleSave,
           initialDate: widget.existingLog?['date']?.toString().split('T')[0],
-          initialVehicleNumber:
-              widget.existingLog?['vehiclenumber']?.toString(),
-          initialVehicleWeight:
-              widget.existingLog?['vehicleweight']?.toString(),
+          initialinvoicenumber:
+              widget.existingLog?['invoicenumber']?.toString(),
           initialVendorId: widget.existingLog?['vendor_id']?.toString(),
           initialLocationId: widget.existingLog?['location_id']?.toString(),
           initialFueltypeId: widget.existingLog?['fueltype_id']?.toString(),
           initialRate: widget.existingLog?['rate']?.toString(),
           initialVehicleImage: _vehicleImage,
-          initialWeighSlipImage: _weighSlipImage,
         ),
         if (_isLoading)
           Container(

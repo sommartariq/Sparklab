@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:mse/Views/FuelType/view_fuel_type.dart';
+import 'package:mse_02/Views/FuelType/view_fuel_type.dart';
 import '../../Api/fueltypes.dart';
 import '../../Helper/showTopSnackBar.dart';
 import '../../Widget/FuelType/fuel_type.dart';
@@ -24,6 +24,7 @@ class _FuelTypesState extends State<FuelTypes> {
 
   late TextEditingController _descController;
   late TextEditingController _rateController;
+  late TextEditingController _gstController;
   late bool _isActive;
   String? _editingId; // Store the ID when editing
 
@@ -32,6 +33,7 @@ class _FuelTypesState extends State<FuelTypes> {
     super.initState();
     _descController = TextEditingController();
     _rateController = TextEditingController();
+    _gstController = TextEditingController();
     _isActive = false;
 
     // If in edit mode, populate the fields with existing data
@@ -39,6 +41,7 @@ class _FuelTypesState extends State<FuelTypes> {
       _editingId = widget.fuelTypeData!['id']?.toString();
       _descController.text = widget.fuelTypeData!['description'] ?? '';
       _rateController.text = widget.fuelTypeData!['rate']?.toString() ?? '';
+      _gstController.text = widget.fuelTypeData!['gst']?.toString() ?? '';
       _isActive =
           widget.fuelTypeData!['active']?.toString().toUpperCase() == 'Y';
     }
@@ -48,12 +51,14 @@ class _FuelTypesState extends State<FuelTypes> {
   void dispose() {
     _descController.dispose();
     _rateController.dispose();
+    _gstController.dispose();
     super.dispose();
   }
 
   Future<void> _handleSave() async {
     final description = _descController.text.trim();
     final rate = _rateController.text.trim();
+    final gst = _gstController.text.trim();
     final active = _isActive ? "Y" : "N";
 
     // Basic validation
@@ -91,16 +96,17 @@ class _FuelTypesState extends State<FuelTypes> {
     try {
       if (widget.isEditMode && _editingId != null) {
         await _apiService.updateFuelTypes(
-            _editingId!, description, rate, active);
+            _editingId!, description, rate, gst, active);
         showTopMessage(context, 'Fuel type Updated successfully').then((_) {
           Navigator.of(context).pop(true);
         });
         return;
       } else {
-        await _apiService.createFuelTypes(description, rate, active);
+        await _apiService.createFuelTypes(description, rate, gst, active);
         showTopMessage(context, 'Fuel type Created successfully');
         _descController.clear();
         _rateController.clear();
+        _gstController.clear();
         setState(() {
           _isActive = false;
         });
@@ -126,6 +132,7 @@ class _FuelTypesState extends State<FuelTypes> {
       // If in create mode, clear the form
       _descController.clear();
       _rateController.clear();
+      _gstController.clear();
       setState(() {
         _isActive = false;
       });
@@ -141,6 +148,7 @@ class _FuelTypesState extends State<FuelTypes> {
           onSave: _handleSave,
           descController: _descController,
           rateController: _rateController,
+          gstController: _gstController,
           isActive: _isActive,
           onActiveChanged: (val) => setState(() => _isActive = val),
           saveButtonText: widget.isEditMode ? "Update" : "Save",

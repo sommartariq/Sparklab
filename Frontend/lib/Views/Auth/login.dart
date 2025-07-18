@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:mse/Widget/Auth/auth_heading.dart';
-import 'package:mse/Widget/Auth/auth_text_fields.dart';
+import 'package:mse_02/Widget/Auth/auth_heading.dart';
+import 'package:mse_02/Widget/Auth/auth_text_fields.dart';
 import 'package:responsive_sizer/responsive_sizer.dart';
 import '../../Api/WhatsAppSupport.dart';
 import '../../Api/login.dart';

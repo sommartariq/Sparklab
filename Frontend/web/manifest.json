@@ -1,6 +1,6 @@
 {
-    "name": "mse",
-    "short_name": "mse",
+    "name": "mse_02",
+    "short_name": "mse_02",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

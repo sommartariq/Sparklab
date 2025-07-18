@@ -5,13 +5,17 @@ const createSupplyLog = async (req, res) => {
   try {
     const {
       date,
-      vehiclenumber,
-      vehicleweight,
+      invoicenumber,
+      quantity,
       vendor_id,
       location_id,
       fueltype_id,
       fuel_rate,
-      paid_amount // Optional
+      value,
+      gst,
+      gstAmount,
+      totalValue,
+      paid_amount, // Optional
     } = req.body;
 
     const vehiclephoto = req.files?.vehiclephoto?.[0]
@@ -24,14 +28,18 @@ const createSupplyLog = async (req, res) => {
 
     const newLog = await supplyLogModel.createSupplyLog(
       date,
-      vehiclenumber,
-      vehicleweight,
+      invoicenumber,
+      quantity,
       vendor_id,
       vehiclephoto,
       weightslip,
       location_id,
       fueltype_id,
       fuel_rate,
+      value,
+      gst,
+      gstAmount,
+      totalValue,
       paid_amount || null
     );
 
@@ -79,13 +87,16 @@ const updateSupplyLog = async (req, res) => {
     const { id } = req.params;
     const {
       date,
-      vehiclenumber,
-      vehicleweight,
+      invoicenumber,
+      quantity,
       vendor_id,
       location_id,
       fueltype_id,
       fuel_rate,
-      paid_amount // Optional
+      value,
+      gst,
+      totalValue,
+      paid_amount, // Optional
     } = req.body;
 
     const vehiclephoto = req.files?.vehiclephoto?.[0]
@@ -99,14 +110,17 @@ const updateSupplyLog = async (req, res) => {
     const updated = await supplyLogModel.updateSupplyLog(
       id,
       date,
-      vehiclenumber,
-      vehicleweight,
+      invoicenumber,
+      quantity,
       vendor_id,
       vehiclephoto,
       weightslip,
       location_id,
       fueltype_id,
       fuel_rate,
+      value,
+      gst,
+      totalValue,
       paid_amount || null
     );
 

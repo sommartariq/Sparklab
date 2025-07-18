@@ -3,30 +3,36 @@ const db = require("../db");
 // Create a new Supply Log
 const createSupplyLog = async (
   date,
-  vehiclenumber,
-  vehicleweight,
+  invoicenumber,
+  quantity,
   vendor_id,
   vehiclephoto,
   weightslip,
   location_id,
   fueltype_id,
   fuel_rate,
+  value,
+  gst,
+  totalValue,
   paid_amount
 ) => {
   const [result] = await db.query(
     `INSERT INTO supplylog 
-     (date, vehiclenumber, vehicleweight, vendor_id, vehiclephoto, weightslip, location_id, fueltype_id, fuel_rate, paid_amount) 
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+     (date, invoicenumber, quantity, vendor_id, vehiclephoto, weightslip, location_id, fueltype_id, fuel_rate, value, gst, totalValue, paid_amount) 
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       date,
-      vehiclenumber,
-      vehicleweight,
+      invoicenumber,
+      quantity,
       vendor_id,
       vehiclephoto,
       weightslip,
       location_id,
       fueltype_id,
       fuel_rate,
+      value,
+      gst,
+      totalValue,
       paid_amount,
     ]
   );
@@ -34,14 +40,17 @@ const createSupplyLog = async (
   return {
     id: result.insertId,
     date,
-    vehiclenumber,
-    vehicleweight,
+    invoicenumber,
+    quantity,
     vendor_id,
     vehiclephoto,
     weightslip,
     location_id,
     fueltype_id,
     fuel_rate,
+    value,
+    gst,
+    totalValue,
     paid_amount,
   };
 };
@@ -61,6 +70,9 @@ const getAllSupplyLogs = async () => {
   return rows.map((row) => ({
     ...row,
     fuel_rate: row.fuel_rate !== null ? row.fuel_rate.toString() : null,
+    value: row.value !== null ? row.value.toString() : null,
+    gst: row.gst !== null ? row.gst.toString() : null,
+    totalValue: row.totalValue !== null ? row.totalValue.toString() : null,
     paid_amount: row.paid_amount !== null ? row.paid_amount.toString() : null,
   }));
 };
@@ -86,6 +98,9 @@ const getSupplyLogById = async (id) => {
   return {
     ...row,
     fuel_rate: row.fuel_rate !== null ? row.fuel_rate.toString() : null,
+    value: row.value !== null ? row.value.toString() : null,
+    gst: row.gst !== null ? row.gst.toString() : null,
+    totalValue: row.totalValue !== null ? row.totalValue.toString() : null,
     paid_amount: row.paid_amount !== null ? row.paid_amount.toString() : null,
   };
 };
@@ -94,32 +109,38 @@ const getSupplyLogById = async (id) => {
 const updateSupplyLog = async (
   id,
   date,
-  vehiclenumber,
-  vehicleweight,
+  invoicenumber,
+  quantity,
   vendor_id,
   vehiclephoto,
   weightslip,
   location_id,
   fueltype_id,
   fuel_rate,
+  value,
+  gst,
+  totalValue,
   paid_amount
 ) => {
   const [result] = await db.query(
     `UPDATE supplylog 
-     SET date = ?, vehiclenumber = ?, vehicleweight = ?, vendor_id = ?, 
+     SET date = ?, invoicenumber = ?, quantity = ?, vendor_id = ?, 
          vehiclephoto = ?, weightslip = ?, location_id = ?, fueltype_id = ?, 
-         fuel_rate = ?, paid_amount = ?
+         fuel_rate = ?, value = ?, gst = ?, totalValue = ?, paid_amount = ?
      WHERE id = ?`,
     [
       date,
-      vehiclenumber,
-      vehicleweight,
+      invoicenumber,
+      quantity,
       vendor_id,
       vehiclephoto,
       weightslip,
       location_id,
       fueltype_id,
       fuel_rate,
+      value,
+      gst,
+      totalValue,
       paid_amount,
       id,
     ]

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:mse/Views/FuelType/view_assignment.dart'; // Make sure this file exists
-import 'package:mse/Widget/Drawer/custom_drawer.dart';
+import 'package:mse_02/Views/FuelType/view_assignment.dart'; // Make sure this file exists
+import 'package:mse_02/Widget/Drawer/custom_drawer.dart';
 import 'package:responsive_sizer/responsive_sizer.dart';
 import '../../Api/assignment.dart';
 import '../../Api/fueltypes.dart';
