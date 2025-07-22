@@ -118,6 +118,12 @@ class CustomDrawer extends StatelessWidget {
                       leading: Icon(Icons.settings),
                       title: Text('Setup'),
                       children: [
+                        if (isAllowed('User'))
+                          ListTile(
+                            leading: Icon(Icons.person_add),
+                            title: Text('Create User'),
+                            onTap: () => Get.toNamed(AppRoutes.adduser),
+                          ),
                         if (isAllowed('Permissions'))
                           ListTile(
                             leading: Icon(Icons.lock),
@@ -133,32 +139,26 @@ class CustomDrawer extends StatelessWidget {
                         if (isAllowed('Location'))
                           ListTile(
                             leading: Icon(Icons.location_on),
-                            title: Text('Location'),
+                            title: Text('Factory Location'),
                             onTap: () => Get.toNamed(AppRoutes.location),
                           ),
                         if (isAllowed('Vendor'))
                           ListTile(
                             leading: Icon(Icons.store),
-                            title: Text('Vendor'),
+                            title: Text('Define Vendor'),
                             onTap: () => Get.toNamed(AppRoutes.vendor),
                           ),
                         if (isAllowed('Fuel Type'))
                           ListTile(
                             leading: Icon(Icons.gas_meter),
-                            title: Text('Fuel Type'),
+                            title: Text('Define Fuel Type'),
                             onTap: () => Get.toNamed(AppRoutes.fueltype),
                           ),
                         if (isAllowed('Assign Fuel Type'))
                           ListTile(
                             leading: Icon(Icons.assignment_add),
-                            title: Text('Assign Fuel Type'),
+                            title: Text('Vendor Wise Fuel Type'),
                             onTap: () => Get.toNamed(AppRoutes.addassignments),
-                          ),
-                        if (isAllowed('User'))
-                          ListTile(
-                            leading: Icon(Icons.person_add),
-                            title: Text('User'),
-                            onTap: () => Get.toNamed(AppRoutes.adduser),
                           ),
                       ],
                     ),
@@ -197,32 +197,25 @@ class CustomDrawer extends StatelessWidget {
                     ),
 
                   if (isAllowed('Supply log Invoice ') ||
-                      isAllowed('Vendor Wise log'))
+                      isAllowed('Vendor Wise log') ||
+                      (isAllowed('Ledger')))
                     ExpansionTile(
                       leading: Icon(Icons.report),
                       title: Text('Reports'),
                       children: [
-                        if (isAllowed('Supply log Invoice'))
-                          ListTile(
-                            leading: Icon(Icons.receipt_long),
-                            title: Text('Supply log Invoice'),
-                            onTap: () =>
-                                Get.toNamed(AppRoutes.supplyloginvoice),
-                          ),
                         if (isAllowed('Vendor Wise log'))
                           ListTile(
                             leading: Icon(Icons.recent_actors),
                             title: Text('Vendor Wise log'),
                             onTap: () => Get.toNamed(AppRoutes.vendorwiselog),
                           ),
+                        if (isAllowed('Ledger'))
+                          ListTile(
+                            leading: Icon(Icons.account_balance),
+                            title: Text('Ledger'),
+                            onTap: () => Get.toNamed(AppRoutes.ledger),
+                          ),
                       ],
-                    ),
-
-                  if (isAllowed('Ledger'))
-                    ListTile(
-                      leading: Icon(Icons.account_balance),
-                      title: Text('Ledger'),
-                      onTap: () => Get.toNamed(AppRoutes.adduser),
                     ),
 
                   ListTile(

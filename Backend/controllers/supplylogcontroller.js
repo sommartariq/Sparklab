@@ -15,15 +15,15 @@ const createSupplyLog = async (req, res) => {
       gst,
       gstAmount,
       totalValue,
-      paid_amount, // Optional
+      paid_amount,
     } = req.body;
 
     const vehiclephoto = req.files?.vehiclephoto?.[0]
       ? `vehiclephoto/${req.files.vehiclephoto[0].filename}`
       : null;
 
-    const weightslip = req.files?.weightslip?.[0]
-      ? `weightslip/${req.files.weightslip[0].filename}`
+    const invoicepdf = req.files?.invoicepdf?.[0]
+      ? `invoicepdf/${req.files.invoicepdf[0].filename}`
       : null;
 
     const newLog = await supplyLogModel.createSupplyLog(
@@ -32,7 +32,7 @@ const createSupplyLog = async (req, res) => {
       quantity,
       vendor_id,
       vehiclephoto,
-      weightslip,
+      invoicepdf,
       location_id,
       fueltype_id,
       fuel_rate,
@@ -95,16 +95,17 @@ const updateSupplyLog = async (req, res) => {
       fuel_rate,
       value,
       gst,
+      gstAmount,
       totalValue,
-      paid_amount, // Optional
+      paid_amount,
     } = req.body;
 
     const vehiclephoto = req.files?.vehiclephoto?.[0]
       ? `vehiclephoto/${req.files.vehiclephoto[0].filename}`
       : null;
 
-    const weightslip = req.files?.weightslip?.[0]
-      ? `weightslip/${req.files.weightslip[0].filename}`
+    const invoicepdf = req.files?.invoicepdf?.[0]
+      ? `invoicepdf/${req.files.invoicepdf[0].filename}`
       : null;
 
     const updated = await supplyLogModel.updateSupplyLog(
@@ -114,12 +115,13 @@ const updateSupplyLog = async (req, res) => {
       quantity,
       vendor_id,
       vehiclephoto,
-      weightslip,
+      invoicepdf,
       location_id,
       fueltype_id,
       fuel_rate,
       value,
       gst,
+      gstAmount,
       totalValue,
       paid_amount || null
     );

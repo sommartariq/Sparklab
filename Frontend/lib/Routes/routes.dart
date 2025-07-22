@@ -14,6 +14,7 @@ import 'package:mse_02/Widget/User/dashboard_user.dart';
 import '../Views/Admin/vendor.dart';
 import '../Views/FuelType/assignment.dart';
 import '../Views/FuelType/fuel_type.dart';
+import '../Views/Report/ledger.dart';
 import '../Views/Report/supply_log_invoice.dart';
 import '../Views/Report/vendor_wise_log.dart';
 import '../Views/Supplylog/supply_log.dart';
@@ -41,6 +42,7 @@ class AppRoutes {
   static const String dashboarduser = '/dashboarduser';
   static const String dashboardfinance = '/dashboardfinance';
   static const String addassignments = '/addassignments';
+  static const String ledger = '/ledger';
 }
 
 class AppPages {
@@ -125,6 +127,10 @@ class AppPages {
     GetPage(
       name: AppRoutes.vendorwiselog,
       page: () => const VendorWiseLog(),
+    ),
+    GetPage(
+      name: AppRoutes.ledger,
+      page: () => const Ledger(),
     ),
   ];
 }

@@ -323,8 +323,7 @@ class _YourSupplyLogsListWidgetState extends State<YourSupplyLogsListWidget> {
 
   double _calculateTotalAmount(List<Map<String, dynamic>> logs) {
     return logs.fold(0.0, (sum, log) {
-      final weight =
-          double.tryParse(log['vehicleweight']?.toString() ?? '0') ?? 0.0;
+      final weight = double.tryParse(log['quantity']?.toString() ?? '0') ?? 0.0;
       final rate = double.tryParse(log['fuel_rate']?.toString() ?? '0') ?? 0.0;
       return sum + (weight * rate);
     });
@@ -369,7 +368,8 @@ class _YourSupplyLogsListWidgetState extends State<YourSupplyLogsListWidget> {
     }
   }
 
-  Widget _buildImageWidget(String? imagePath, String label) {
+  Widget _buildImageWidget(
+      BuildContext context, String? imagePath, String label) {
     if (imagePath == null || imagePath.isEmpty) {
       return Column(
         children: [
@@ -389,51 +389,75 @@ class _YourSupplyLogsListWidgetState extends State<YourSupplyLogsListWidget> {
     }
 
     final imageUrl = imageBaseUrl + imagePath;
-    print('Loading image: $imageUrl'); // Debug log
 
     return Column(
       children: [
         Text(label, style: TextStyle(fontSize: 12)),
         SizedBox(height: 4),
-        Container(
-          height: 80,
-          width: 80,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: Colors.grey[300]!),
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: Image.network(
-              imageUrl,
-              height: 80,
-              width: 80,
-              fit: BoxFit.cover,
-              loadingBuilder: (context, child, loadingProgress) {
-                if (loadingProgress == null) return child;
-                return Center(
-                  child: CircularProgressIndicator(
-                    value: loadingProgress.expectedTotalBytes != null
-                        ? loadingProgress.cumulativeBytesLoaded /
-                            loadingProgress.expectedTotalBytes!
-                        : null,
-                  ),
-                );
-              },
-              errorBuilder: (context, error, stackTrace) {
-                print('Error loading image $imageUrl: $error');
-                return Container(
-                  color: Colors.red[100],
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.error, color: Colors.red),
-                      Text('Failed to load',
-                          style: TextStyle(fontSize: 8, color: Colors.red)),
-                    ],
-                  ),
-                );
-              },
+        GestureDetector(
+          onTap: () {
+            showDialog(
+              context: context,
+              builder: (_) => Dialog(
+                insetPadding: EdgeInsets.all(16),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Show loading while image is fetched
+                    Image.network(
+                      imageUrl,
+                      loadingBuilder: (context, child, loadingProgress) {
+                        if (loadingProgress == null) return child;
+                        return Padding(
+                          padding: const EdgeInsets.all(20.0),
+                          child: Center(
+                            child: CircularProgressIndicator(
+                              value: loadingProgress.expectedTotalBytes != null
+                                  ? loadingProgress.cumulativeBytesLoaded /
+                                      loadingProgress.expectedTotalBytes!
+                                  : null,
+                            ),
+                          ),
+                        );
+                      },
+                      errorBuilder: (context, error, stackTrace) {
+                        return Padding(
+                          padding: const EdgeInsets.all(20.0),
+                          child: Column(
+                            children: [
+                              Icon(Icons.error_outline, color: Colors.red),
+                              SizedBox(height: 8),
+                              Text("Failed to load image",
+                                  style: TextStyle(color: Colors.red)),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.all(8.0),
+                      child: Text(label,
+                          style: TextStyle(
+                              fontWeight: FontWeight.bold, fontSize: 16)),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+          child: Container(
+            height: 80,
+            width: 80,
+            decoration: BoxDecoration(
+              color: Colors.grey[300],
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Center(
+              child: Icon(
+                Icons.image,
+                size: 40,
+                color: Colors.grey[800],
+              ),
             ),
           ),
         ),
@@ -657,7 +681,11 @@ class _YourSupplyLogsListWidgetState extends State<YourSupplyLogsListWidget> {
           children: [
             Row(
               children: [
-                Icon(Icons.location_on, size: 16, color: Colors.grey.shade600),
+                Text(
+                  'Location:',
+                  style: TextStyle(fontSize: 14.sp),
+                  overflow: TextOverflow.ellipsis,
+                ),
                 const SizedBox(width: 8),
                 Text(log['location_description'] ??
                     'Location #${log['location_id'] ?? 'Unknown'}'),
@@ -666,8 +694,11 @@ class _YourSupplyLogsListWidgetState extends State<YourSupplyLogsListWidget> {
             SizedBox(height: 4),
             Row(
               children: [
-                Icon(Icons.calendar_today,
-                    size: 16, color: Colors.grey.shade600),
+                Text(
+                  'Date:',
+                  style: TextStyle(fontSize: 14.sp),
+                  overflow: TextOverflow.ellipsis,
+                ),
                 const SizedBox(width: 8),
                 Text(formatDate(log['date'] ?? '')),
               ],
@@ -675,8 +706,11 @@ class _YourSupplyLogsListWidgetState extends State<YourSupplyLogsListWidget> {
             SizedBox(height: 4),
             Row(
               children: [
-                Icon(Icons.local_shipping,
-                    size: 16, color: Colors.grey.shade600),
+                Text(
+                  'Invoice #:',
+                  style: TextStyle(fontSize: 14.sp),
+                  overflow: TextOverflow.ellipsis,
+                ),
                 const SizedBox(width: 8),
                 Text(log['invoicenumber'] ?? 'Unknown Vehicle'),
               ],
@@ -684,20 +718,28 @@ class _YourSupplyLogsListWidgetState extends State<YourSupplyLogsListWidget> {
             SizedBox(height: 4),
             Row(
               children: [
-                Icon(Icons.scale, size: 16, color: Colors.grey.shade600),
+                Text(
+                  'Quantity:',
+                  style: TextStyle(fontSize: 14.sp),
+                  overflow: TextOverflow.ellipsis,
+                ),
                 const SizedBox(width: 8),
-                Text('${log['vehicleweight'] ?? '-'} kg'),
+                Text('${log['quantity'] ?? 'N/A'}'),
               ],
             ),
             SizedBox(height: 4),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.grass, size: 16, color: Colors.grey.shade600),
+                Text(
+                  'Fuel Type:',
+                  style: TextStyle(fontSize: 14.sp),
+                  overflow: TextOverflow.ellipsis,
+                ),
                 const SizedBox(width: 8),
                 Flexible(
                   child: Text(
-                    "Fuel Type ${log['fueltype_description'] ?? ''}",
+                    "${log['fueltype_description'] ?? ''}",
                     softWrap: true,
                     overflow: TextOverflow.visible,
                   ),
@@ -707,106 +749,25 @@ class _YourSupplyLogsListWidgetState extends State<YourSupplyLogsListWidget> {
             SizedBox(height: 4),
             Row(
               children: [
-                Icon(Icons.monetization_on,
-                    size: 16, color: Colors.grey.shade600),
+                Text(
+                  'Rate:',
+                  style: TextStyle(fontSize: 14.sp),
+                  overflow: TextOverflow.ellipsis,
+                ),
                 const SizedBox(width: 8),
                 Text(
                   'Rs ${formatAmount(double.tryParse(log['fuel_rate']?.toString() ?? '0') ?? 0)}',
                 ),
               ],
             ),
-            if (!isApproved && _shouldShowNewRateAvailable(log)) ...[
-              SizedBox(height: 4),
-              Container(
-                padding: EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: Colors.green.shade50,
-                  border: Border.all(color: Colors.green.shade200),
-                  borderRadius: BorderRadius.circular(4),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(Icons.new_releases,
-                            size: 16, color: Colors.green.shade700),
-                        SizedBox(width: 4),
-                        Text(
-                          'New Rate Available:',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w600,
-                            color: Colors.green.shade700,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ],
-                    ),
-                    SizedBox(height: 4),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'Rs ${formatAmount(latestRate)}',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            color: Colors.green.shade700,
-                            fontSize: 14,
-                          ),
-                        ),
-                        if (roleId == '17')
-                          TextButton(
-                            onPressed: () {
-                              // Auto-fill the new rate
-                              _fuelRateControllers[logId]?.text =
-                                  latestRate.toString();
-
-                              // Update the log data immediately
-                              final logIndex = _logs.indexWhere(
-                                  (l) => l['id'].toString() == logId);
-                              if (logIndex != -1) {
-                                setState(() {
-                                  _logs[logIndex]['fuel_rate'] = latestRate;
-                                });
-                                _applyFilters(); // Refresh the filtered lists
-                              }
-
-                              // Trigger the onChanged callback manually
-                              final controller = _fuelRateControllers[logId];
-                              if (controller != null) {
-                                // Set cursor to end of text
-                                controller.selection =
-                                    TextSelection.fromPosition(TextPosition(
-                                        offset: controller.text.length));
-                              }
-                            },
-                            style: TextButton.styleFrom(
-                              padding: EdgeInsets.symmetric(
-                                  horizontal: 8, vertical: 4),
-                              minimumSize: Size(0, 0),
-                            ),
-                            child: Text(
-                              'Use This Rate',
-                              style: TextStyle(fontSize: 12),
-                            ),
-                          ),
-                      ],
-                    ),
-                    Text(
-                      'Effective: ${formatDate(_getEffectiveDate(latestRateInfo))}',
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: Colors.grey.shade600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
             SizedBox(height: 4),
             Row(
               children: [
-                Icon(Icons.money, size: 16, color: Colors.grey.shade600),
+                Text(
+                  'Total Amount:',
+                  style: TextStyle(fontSize: 14.sp),
+                  overflow: TextOverflow.ellipsis,
+                ),
                 const SizedBox(width: 8),
                 Text('Rs ${formatAmount(_calculateTotalAmount([log]))}'),
               ],
@@ -822,13 +783,7 @@ class _YourSupplyLogsListWidgetState extends State<YourSupplyLogsListWidget> {
                         log['vehiclephoto'].toString().isNotEmpty)
                       Expanded(
                         child: _buildImageWidget(
-                            log['vehiclephoto'].toString(), "Vehicle Photo"),
-                      ),
-                    if (log['weightslip'] != null &&
-                        log['weightslip'].toString().isNotEmpty)
-                      Expanded(
-                        child: _buildImageWidget(
-                            log['weightslip'].toString(), "Weight Slip"),
+                            context, log['vehiclephoto'], "Vehicle Photo"),
                       ),
                   ],
                 ),

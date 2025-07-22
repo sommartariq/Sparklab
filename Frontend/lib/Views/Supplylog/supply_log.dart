@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'dart:io';
 
+import '../../Api/supplierledger.dart';
 import '../../Api/supplylog.dart';
 import '../../Helper/showTopSnackBar.dart';
 import '../../Notification/notification.dart';
@@ -16,27 +17,32 @@ class AddSupplyLog extends StatefulWidget {
 
 class _AddSupplyLogState extends State<AddSupplyLog> {
   final SupplylogApi _supplylogApi = SupplylogApi();
+  final ledgerApi _supplierLedgerApi = ledgerApi();
   bool get isEditMode => widget.existingLog != null;
   bool _isLoading = false;
   File? _vehicleImage;
+  File? _invoicePDF;
   final NotificationService _notificationService = NotificationService();
 
   @override
   void initState() {
     super.initState();
-    // Load existing images if editing
     if (isEditMode) {
       final vehiclePath = widget.existingLog?['vehiclephoto'];
-      final invoicepdf = widget.existingLog?['invoicepdf'];
+      final invoicePath = widget.existingLog?['invoicepdf'];
 
       if (vehiclePath != null && vehiclePath.isNotEmpty) {
-        _vehicleImage = File(vehiclePath); // Adjust this for network use
+        _vehicleImage = File(vehiclePath); // vehicle photo
       }
 
-      if (invoicepdf != null && invoicepdf.isNotEmpty) {
-        _vehicleImage = File(invoicepdf); // Adjust this for network use
+      if (invoicePath != null && invoicePath.isNotEmpty) {
+        _invoicePDF = File(invoicePath); // invoice pdf
       }
     }
+  }
+
+  String removeCommas(String value) {
+    return value.replaceAll(",", "");
   }
 
   Future<void> _handleSave({
@@ -65,7 +71,7 @@ class _AddSupplyLogState extends State<AddSupplyLog> {
         gst.isEmpty ||
         gstAmount.isEmpty ||
         totalValue.isEmpty ||
-        vehicleImage == null || 
+        vehicleImage == null ||
         invoicepdf == null) {
       String errorMessage = 'Please complete the following:\n';
       List<String> missingFields = [];
@@ -81,10 +87,7 @@ class _AddSupplyLogState extends State<AddSupplyLog> {
       if (gst.isEmpty) missingFields.add('• Enter GST');
       if (gstAmount.isEmpty) missingFields.add('• Enter GST amount');
       if (totalValue.isEmpty) missingFields.add('• Enter total value');
-      if (vehicleImage == null) missingFields.add('• Take invoice photo');
-      if (invoicepdf == null) missingFields.add('• Take vehicle photo');
-
-      errorMessage += missingFields.join('\n');
+      if (invoicepdf == null) missingFields.add('• upload vehicle pdf file');
 
       showTopMessage(context, errorMessage, isError: true);
       return;
@@ -122,7 +125,24 @@ class _AddSupplyLogState extends State<AddSupplyLog> {
           invoicepdf,
         );
       } else {
-        await _supplylogApi.createSupplyLog(
+        await Future.wait([
+          _supplylogApi.createSupplyLog(
+            date,
+            invoicenumber,
+            quantity,
+            vendor,
+            locationId,
+            fueltypeId,
+            rate,
+            value,
+            gst,
+            gstAmount,
+            totalValue,
+            vehicleImage,
+            invoicepdf,
+          ),
+        ]);
+        await _supplierLedgerApi.createSupplierLedger(
           date,
           invoicenumber,
           quantity,
@@ -134,8 +154,7 @@ class _AddSupplyLogState extends State<AddSupplyLog> {
           gst,
           gstAmount,
           totalValue,
-          vehicleImage,
-          invoicepdf,
+          "0",
         );
       }
 

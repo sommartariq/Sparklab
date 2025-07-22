@@ -7,25 +7,26 @@ router.post(
   "/create",
   upload.fields([
     { name: "vehiclephoto", maxCount: 1 },
-    { name: "weightslip", maxCount: 1 },
+    { name: "invoicepdf", maxCount: 1 },
   ]),
   supplyLogController.createSupplyLog
 );
 
 router.get("/get", supplyLogController.getAllSupplyLogs);
+
 router.get("/get/:id", supplyLogController.getSupplyLogById);
 
 router.put(
   "/edit/:id",
   upload.fields([
     { name: "vehiclephoto", maxCount: 1 },
-    { name: "weightslip", maxCount: 1 },
+    { name: "invoicepdf", maxCount: 1 },
   ]),
   supplyLogController.updateSupplyLog
 );
 
 router.delete("/delete/:id", supplyLogController.deleteSupplyLog);
-router.put("/approve/:id", supplyLogController.updateStatus);
 
+router.put("/approve/:id", supplyLogController.updateStatus);
 
 module.exports = router;

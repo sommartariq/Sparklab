@@ -90,6 +90,21 @@ class SupplylogApi {
       ));
     }
 
+    print('Sending log data:');
+    print({
+      'date': date,
+      'invoicenumber': invoicenumber,
+      'quantity': quantity,
+      'vendor_id': vendor_id,
+      'location_id': location_id,
+      'fueltype_id': fueltype_id,
+      'fuel_rate': fuel_rate,
+      'value': value,
+      'gst': gst,
+      'gstAmount': gstAmount,
+      'totalValue': totalValue,
+    });
+
     final streamedResponse = await request.send();
     final response = await http.Response.fromStream(streamedResponse);
 

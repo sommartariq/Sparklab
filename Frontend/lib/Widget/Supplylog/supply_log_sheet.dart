@@ -106,7 +106,7 @@ class _SupplyLogSheetState extends State<SupplyLogSheet> {
 
   String _formatNumber(double number) {
     final formatter = NumberFormat('###,###,###', 'en_IN');
-    return formatter.format(number.round());
+    return formatter.format(number);
   }
 
   void _updateValue() {
@@ -460,7 +460,6 @@ class _SupplyLogSheetState extends State<SupplyLogSheet> {
                 ),
               ],
             ),
-            SizedBox(height: 1.h),
             SizedBox(height: 1.h),
 
             // 🔄 Scrollable Form Section
