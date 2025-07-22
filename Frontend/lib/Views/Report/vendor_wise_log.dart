@@ -1,8 +1,14 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:open_file/open_file.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:responsive_sizer/responsive_sizer.dart';
 
 import '../../Api/supplylog.dart';
+import '../../Helper/generatepdf.dart';
+import '../../Helper/showTopSnackBar.dart';
 import '../../Widget/Bar/appbar.dart';
 import '../../Widget/Drawer/custom_drawer.dart';
 
@@ -27,7 +33,6 @@ class _VendorWiseLogState extends State<VendorWiseLog> {
   // Filter variables
   String _selectedVendor = 'All';
   String _selectedLocation = 'All';
-  String _selectedApprovalStatus = 'All';
   DateTime? _selectedStartDate;
   DateTime? _selectedEndDate;
 
@@ -39,7 +44,7 @@ class _VendorWiseLogState extends State<VendorWiseLog> {
   void initState() {
     super.initState();
     DateTime now = DateTime.now();
-    _selectedStartDate = DateTime(now.year, now.month, 1);
+    _selectedStartDate = DateTime(now.year, 1, 1);
     _selectedEndDate = now;
 
     _fetchSupplyLogs();
@@ -102,13 +107,6 @@ class _VendorWiseLogState extends State<VendorWiseLog> {
         return false;
       }
 
-      // Approval status filter
-      if (_selectedApprovalStatus != 'All') {
-        bool isApproved = log['isApproved'] == true;
-        if (_selectedApprovalStatus == 'Approved' && !isApproved) return false;
-        if (_selectedApprovalStatus == 'Unapproved' && isApproved) return false;
-      }
-
       // Date range filter
       if (_selectedStartDate != null || _selectedEndDate != null) {
         try {
@@ -121,21 +119,13 @@ class _VendorWiseLogState extends State<VendorWiseLog> {
             return false;
           }
         } catch (e) {
-          // If date parsing fails, include the log
+          // If parsing fails, skip the log
+          return false;
         }
       }
 
       return true;
     }).toList();
-
-    // 👉 Sort to show Unapproved logs first
-    filtered.sort((a, b) {
-      bool aApproved = a['isApproved'] == true;
-      bool bApproved = b['isApproved'] == true;
-
-      if (aApproved == bApproved) return 0;
-      return aApproved ? 1 : -1; // unapproved first
-    });
 
     setState(() {
       _filteredSupplyLogs = filtered;
@@ -155,7 +145,6 @@ class _VendorWiseLogState extends State<VendorWiseLog> {
     setState(() {
       _selectedVendor = 'All';
       _selectedLocation = 'All';
-      _selectedApprovalStatus = 'All';
       _selectedStartDate = null;
       _selectedEndDate = null;
     });
@@ -303,45 +292,6 @@ class _VendorWiseLogState extends State<VendorWiseLog> {
 
           SizedBox(height: 2.h),
 
-          // Approval Status Filter
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Status:',
-                  style:
-                      TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w500)),
-              SizedBox(height: 1.h),
-              Container(
-                width: double.infinity,
-                padding: EdgeInsets.symmetric(horizontal: 3.w),
-                decoration: BoxDecoration(
-                  border: Border.all(color: Colors.grey.shade300),
-                  borderRadius: BorderRadius.circular(2.w),
-                ),
-                child: DropdownButton<String>(
-                  value: _selectedApprovalStatus,
-                  isExpanded: true,
-                  underline: const SizedBox(),
-                  onChanged: (value) {
-                    setState(() {
-                      _selectedApprovalStatus = value!;
-                    });
-                    _applyFilters();
-                  },
-                  items: ['All', 'Approved', 'Unapproved']
-                      .map((status) => DropdownMenuItem(
-                            value: status,
-                            child:
-                                Text(status, style: TextStyle(fontSize: 14.sp)),
-                          ))
-                      .toList(),
-                ),
-              ),
-            ],
-          ),
-
-          SizedBox(height: 2.h),
-
           // Date Range Filter
           Row(
             children: [
@@ -440,31 +390,16 @@ class _VendorWiseLogState extends State<VendorWiseLog> {
                   fontWeight: FontWeight.bold,
                 ),
               ),
-              Container(
-                padding: EdgeInsets.symmetric(horizontal: 2.w, vertical: 0.5.h),
-                decoration: BoxDecoration(
-                  color: log['isApproved']
-                      ? Colors.green.shade100
-                      : Colors.orange.shade100,
-                  borderRadius: BorderRadius.circular(2.w),
-                ),
-                child: Text(
-                  log['isApproved'] ? 'Approved' : 'UnApproved',
-                  style: TextStyle(
-                    fontSize: 12.sp,
-                    color: log['isApproved']
-                        ? Colors.green.shade700
-                        : Colors.orange.shade700,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ),
             ],
           ),
           SizedBox(height: 1.h),
           Row(
             children: [
-              Icon(Icons.location_on, size: 4.w, color: Colors.grey),
+              Text(
+                'Location:',
+                style: TextStyle(fontSize: 14.sp),
+                overflow: TextOverflow.ellipsis,
+              ),
               SizedBox(width: 2.w),
               Expanded(
                 child: Text(
@@ -478,7 +413,11 @@ class _VendorWiseLogState extends State<VendorWiseLog> {
           SizedBox(height: 0.5.h),
           Row(
             children: [
-              Icon(Icons.calendar_today, size: 4.w, color: Colors.grey),
+              Text(
+                'Clander:',
+                style: TextStyle(fontSize: 14.sp),
+                overflow: TextOverflow.ellipsis,
+              ),
               SizedBox(width: 2.w),
               Text(
                 '${formatDate(log['date'] ?? '')}',
@@ -489,7 +428,11 @@ class _VendorWiseLogState extends State<VendorWiseLog> {
           SizedBox(height: 0.5.h),
           Row(
             children: [
-              Icon(Icons.directions_car, size: 4.w, color: Colors.grey),
+              Text(
+                'Invoice #:',
+                style: TextStyle(fontSize: 14.sp),
+                overflow: TextOverflow.ellipsis,
+              ),
               SizedBox(width: 2.w),
               Expanded(
                 child: Text(
@@ -503,10 +446,14 @@ class _VendorWiseLogState extends State<VendorWiseLog> {
           SizedBox(height: 0.5.h),
           Row(
             children: [
-              Icon(Icons.scale, size: 4.w, color: Colors.grey),
+              Text(
+                'Quantity:',
+                style: TextStyle(fontSize: 14.sp),
+                overflow: TextOverflow.ellipsis,
+              ),
               SizedBox(width: 2.w),
               Text(
-                '${log['vehicleweight']} kg',
+                '${log['quantity']}',
                 style: TextStyle(fontSize: 14.sp),
               ),
             ],
@@ -514,7 +461,11 @@ class _VendorWiseLogState extends State<VendorWiseLog> {
           SizedBox(height: 0.5.h),
           Row(
             children: [
-              Icon(Icons.grass, size: 4.w, color: Colors.grey),
+              Text(
+                'Fuel Type:',
+                style: TextStyle(fontSize: 14.sp),
+                overflow: TextOverflow.ellipsis,
+              ),
               SizedBox(width: 2.w),
               Text(
                 '${log['fueltype_description']}',
@@ -525,10 +476,59 @@ class _VendorWiseLogState extends State<VendorWiseLog> {
           SizedBox(height: 0.5.h),
           Row(
             children: [
-              Icon(Icons.attach_money, size: 4.w, color: Colors.grey),
+              Text(
+                'Fuel Rate:',
+                style: TextStyle(fontSize: 14.sp),
+                overflow: TextOverflow.ellipsis,
+              ),
               SizedBox(width: 2.w),
               Text(
-                '${log['fuel_rate']}',
+                '${log['fuel_rate'] ?? 'N/A'} Rs',
+                style: TextStyle(fontSize: 14.sp),
+              ),
+            ],
+          ),
+          SizedBox(height: 0.5.h),
+          Row(
+            children: [
+              Text(
+                'Value (exludes gst):',
+                style: TextStyle(fontSize: 14.sp),
+                overflow: TextOverflow.ellipsis,
+              ),
+              SizedBox(width: 2.w),
+              Text(
+                '${log['value'] ?? 'N/A'} Rs',
+                style: TextStyle(fontSize: 14.sp),
+              ),
+            ],
+          ),
+          SizedBox(height: 0.5.h),
+          Row(
+            children: [
+              Text(
+                'GST %:',
+                style: TextStyle(fontSize: 14.sp),
+                overflow: TextOverflow.ellipsis,
+              ),
+              SizedBox(width: 2.w),
+              Text(
+                '${log['gst'] ?? 'N/A'} %',
+                style: TextStyle(fontSize: 14.sp),
+              ),
+            ],
+          ),
+          SizedBox(height: 0.5.h),
+          Row(
+            children: [
+              Text(
+                'Total Value (includes gst):',
+                style: TextStyle(fontSize: 14.sp),
+                overflow: TextOverflow.ellipsis,
+              ),
+              SizedBox(width: 2.w),
+              Text(
+                '${log['totalValue'] ?? 'N/A'} Rs',
                 style: TextStyle(fontSize: 14.sp),
               ),
             ],

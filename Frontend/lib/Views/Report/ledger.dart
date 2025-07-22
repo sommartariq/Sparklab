@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:mse_02/Helper/showTopSnackBar.dart';
+import 'package:open_file/open_file.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:responsive_sizer/responsive_sizer.dart';
 
@@ -47,6 +49,7 @@ class _LedgerState extends State<Ledger> {
     _fetchSupplyLogs();
   }
 
+
   Future<void> _fetchSupplyLogs() async {
     try {
       setState(() {
@@ -58,7 +61,7 @@ class _LedgerState extends State<Ledger> {
       setState(() {
         _allSupplyLogs = logs;
         _extractFilterOptions();
-        _applyFilters(); // <- will filter with _selectedStartDate/_selectedEndDate
+        _applyFilters();
         _isLoading = false;
       });
     } catch (e) {
@@ -212,7 +215,7 @@ class _LedgerState extends State<Ledger> {
                       Icon(Icons.inbox, size: 15.w, color: Colors.grey),
                       SizedBox(height: 2.h),
                       Text(
-                        'No supply logs found',
+                        'No supplier ledger found',
                         style: TextStyle(
                           fontSize: 16.sp,
                           color: Colors.grey[600],
@@ -286,7 +289,7 @@ class _LedgerState extends State<Ledger> {
                   fontWeight: FontWeight.bold,
                 ),
               ),
-            ],
+             ],
           ),
           SizedBox(height: 1.h),
           Row(
@@ -432,19 +435,61 @@ class _LedgerState extends State<Ledger> {
           Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
             ElevatedButton.icon(
               onPressed: () async {
-                final pdf =
-                    await LedgerPDFGenerator.generateSingleLedgerPDF(log);
-                final bytes = await pdf.save();
+                try {
+                  print("Starting PDF generation...");
+                  print("Log data: ${log.toString()}");
 
-                final directory = await getApplicationDocumentsDirectory();
-                final file = File(
-                    '${directory.path}/ledger_${log['invoicenumber'] ?? 'file'}.pdf');
+                  // Check if log data is valid
+                  if (log == null || log.isEmpty) {
+                    throw Exception("Log data is empty or null");
+                  }
 
-                await file.writeAsBytes(bytes);
+                  final pdf = await LedgerPDFGenerator.generateSingleLedgerPDF(
+                    log,
+                    openingBalance:
+                        0.0, // Add your actual opening balance value here
+                  );
 
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('PDF saved to ${file.path}')),
-                );
+                  print("PDF generated successfully, saving to file...");
+                  final bytes = await pdf.save();
+
+                  final directory = await getApplicationDocumentsDirectory();
+                  print("Directory path: ${directory.path}");
+
+                  // Create a more unique filename
+                  final timestamp = DateTime.now().millisecondsSinceEpoch;
+                  final invoiceNumber =
+                      log['invoicenumber']?.toString() ?? 'unknown';
+                  final filename = 'ledger_${invoiceNumber}_$timestamp.pdf';
+
+                  final file = File('${directory.path}/$filename');
+                  print("File path: ${file.path}");
+
+                  await file.writeAsBytes(bytes);
+                  print("File saved successfully");
+
+                  showTopMessage(
+                    context,
+                    "PDF Generated Successfully",
+                  );
+
+                  // Attempt to open the file
+                  final result = await OpenFile.open(file.path);
+                  if (result.type != ResultType.done) {
+                    print("Failed to open PDF: ${result.message}");
+                    showTopMessage(
+                        context,
+                        isError: true,
+                        "Failed to open PDF: ${result.message}");
+                  }
+                } catch (e, stackTrace) {
+                  print("Error generating PDF: $e");
+                  print("Stack trace: $stackTrace");
+                  showTopMessage(
+                      context,
+                      isError: true,
+                      "Failed to generate PDF: ${e.toString()}");
+                }
               },
               icon: Icon(Icons.picture_as_pdf),
               label: Text('Save PDF'),

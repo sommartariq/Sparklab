@@ -157,12 +157,7 @@ class PdfGeneratorService {
                       _buildTableCell(
                           '${supplyLog['fuel_rate']?.toString() ?? 'N/A'}'),
                     ]),
-                    pw.TableRow(children: [
-                      _buildTableCell('Status'),
-                      _buildTableCell(supplyLog['isApproved'] == true
-                          ? 'Approved'
-                          : 'Unapproved'),
-                    ]),
+
                     pw.TableRow(children: [
                       _buildTableCell('Supply Date'),
                       _buildTableCell(_formatDate(supplyLog['date'] ?? '')),

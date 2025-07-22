@@ -32,11 +32,11 @@ class _AddSupplyLogState extends State<AddSupplyLog> {
       final invoicePath = widget.existingLog?['invoicepdf'];
 
       if (vehiclePath != null && vehiclePath.isNotEmpty) {
-        _vehicleImage = File(vehiclePath); // vehicle photo
+        _vehicleImage = File(vehiclePath);
       }
 
       if (invoicePath != null && invoicePath.isNotEmpty) {
-        _invoicePDF = File(invoicePath); // invoice pdf
+        _invoicePDF = File(invoicePath);
       }
     }
   }
@@ -71,14 +71,13 @@ class _AddSupplyLogState extends State<AddSupplyLog> {
         gst.isEmpty ||
         gstAmount.isEmpty ||
         totalValue.isEmpty ||
-        vehicleImage == null ||
         invoicepdf == null) {
       String errorMessage = 'Please complete the following:\n';
       List<String> missingFields = [];
 
       if (date.isEmpty) missingFields.add('• Select date');
       if (invoicenumber.isEmpty) missingFields.add('• Enter invoice number');
-      if (quantity.isEmpty) missingFields.add('• Enter Quantity');
+      if (quantity.isEmpty) missingFields.add('• Enter quantity');
       if (vendor.isEmpty) missingFields.add('• Select vendor');
       if (locationId.isEmpty) missingFields.add('• Select location');
       if (fueltypeId.isEmpty) missingFields.add('• Select fuel type');
@@ -87,15 +86,14 @@ class _AddSupplyLogState extends State<AddSupplyLog> {
       if (gst.isEmpty) missingFields.add('• Enter GST');
       if (gstAmount.isEmpty) missingFields.add('• Enter GST amount');
       if (totalValue.isEmpty) missingFields.add('• Enter total value');
-      if (invoicepdf == null) missingFields.add('• upload vehicle pdf file');
+      if (invoicepdf == null) missingFields.add('• Upload invoice PDF file');
 
-      showTopMessage(context, errorMessage, isError: true);
+      showTopMessage(context, errorMessage + missingFields.join('\n'), isError: true);
       return;
     }
 
     if (double.tryParse(quantity) == null) {
-      showTopMessage(context, "Please enter a valid quantity (numbers only)",
-          isError: true);
+      showTopMessage(context, "Please enter a valid quantity (numbers only)", isError: true);
       return;
     }
 
@@ -104,8 +102,7 @@ class _AddSupplyLogState extends State<AddSupplyLog> {
     try {
       if (isEditMode) {
         final id = widget.existingLog!['id'].toString();
-        final paidAmount =
-            widget.existingLog?['paid_amount']?.toString() ?? "0";
+        final paidAmount = widget.existingLog?['paid_amount']?.toString() ?? "0";
 
         await _supplylogApi.editSupplyLog(
           id,
@@ -138,10 +135,11 @@ class _AddSupplyLogState extends State<AddSupplyLog> {
             gst,
             gstAmount,
             totalValue,
-            vehicleImage,
+            vehicleImage, // Optional
             invoicepdf,
           ),
         ]);
+
         await _supplierLedgerApi.createSupplierLedger(
           date,
           invoicenumber,
@@ -154,25 +152,19 @@ class _AddSupplyLogState extends State<AddSupplyLog> {
           gst,
           gstAmount,
           totalValue,
-          "0",
+          "0", // Paid amount default
         );
       }
 
-      // await _notificationService.notifyRolesOnVendorSave(
-      //   vendorName: vendor,
-      //   invoicenumber: invoicenumber,
-      //   isNew: !isEditMode,
-      //   roleIds: [13, 17],
-      // );
+      // Optional: Trigger notification if needed
+      // await _notificationService.notifyRolesOnVendorSave(...);
 
       showTopMessage(
-              context,
-              isEditMode
-                  ? "Supply log updated successfully!"
-                  : "Supply log created successfully!")
-          .then(
-        (_) => Navigator.of(context).pop(),
-      );
+        context,
+        isEditMode
+            ? "Supply log updated successfully!"
+            : "Supply log created successfully!",
+      ).then((_) => Navigator.of(context).pop());
     } catch (e) {
       showTopMessage(context, "Error: ${e.toString()}", isError: true);
     } finally {
@@ -188,13 +180,13 @@ class _AddSupplyLogState extends State<AddSupplyLog> {
           screenTitle: isEditMode ? "Edit Supply Log" : "Add Supply Log",
           onSave: _handleSave,
           initialDate: widget.existingLog?['date']?.toString().split('T')[0],
-          initialinvoicenumber:
-              widget.existingLog?['invoicenumber']?.toString(),
+          initialinvoicenumber: widget.existingLog?['invoicenumber']?.toString(),
           initialVendorId: widget.existingLog?['vendor_id']?.toString(),
           initialLocationId: widget.existingLog?['location_id']?.toString(),
           initialFueltypeId: widget.existingLog?['fueltype_id']?.toString(),
           initialRate: widget.existingLog?['rate']?.toString(),
-          initialVehicleImage: _vehicleImage,
+          initialVehicleImage: _vehicleImage, // Optional
+          initialInvoicePdf: _invoicePDF,
         ),
         if (_isLoading)
           Container(

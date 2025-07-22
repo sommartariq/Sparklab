@@ -105,7 +105,7 @@ class _SupplyLogSheetState extends State<SupplyLogSheet> {
   String? _vendorError;
 
   String _formatNumber(double number) {
-    final formatter = NumberFormat('###,###,###', 'en_IN');
+    final formatter = NumberFormat('#,##,##0.00', 'en_IN');
     return formatter.format(number);
   }
 
@@ -191,7 +191,7 @@ class _SupplyLogSheetState extends State<SupplyLogSheet> {
     }
   }
 
-    Future<void> _loadFuelTypes() async {
+  Future<void> _loadFuelTypes() async {
     setState(() => _isLoadingFuelTypes = true);
     try {
       final fuelTypes = await _fuelTypeApiService.fetchFuelTypes();
@@ -225,7 +225,7 @@ class _SupplyLogSheetState extends State<SupplyLogSheet> {
       });
     }
   }
-  
+
   Future<void> _loadVendors() async {
     setState(() => _isLoadingVendors = true);
     try {
@@ -276,7 +276,7 @@ class _SupplyLogSheetState extends State<SupplyLogSheet> {
     }
   }
 
-  // ✅ New: Handle PDF picking
+  // New: Handle PDF picking
   Future<void> _handlePdfPick() async {
     FilePickerResult? result = await FilePicker.platform.pickFiles(
       type: FileType.custom,
@@ -294,6 +294,11 @@ class _SupplyLogSheetState extends State<SupplyLogSheet> {
     String vendorId = _selectedVendorId?.toString() ?? '';
     String locationId = _selectedLocationId?.toString() ?? '';
 
+    // Parse formatted values back to raw decimal strings
+    String rawValue = _valueController.text.replaceAll(',', '');
+    String rawGstAmount = _gstAmountController.text.replaceAll(',', '');
+    String rawTotalValue = _totalValueController.text.replaceAll(',', '');
+
     widget.onSave(
       date: _dateController.text,
       invoicenumber: _invoicenoController.text,
@@ -302,10 +307,10 @@ class _SupplyLogSheetState extends State<SupplyLogSheet> {
       locationId: locationId,
       fueltypeId: _selectedFuelTypeId?.toString() ?? '',
       rate: _rateController.text,
-      value: _valueController.text,
+      value: rawValue,
       gst: _gstController.text,
-      gstAmount: _gstAmountController.text,
-      totalValue: _totalValueController.text,
+      gstAmount: rawGstAmount,
+      totalValue: rawTotalValue,
       vehicleImage: _vehicleImage,
       invoicepdf: _invoicePdf,
     );

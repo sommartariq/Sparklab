@@ -5,6 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
+import 'package:open_file/open_file.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:responsive_sizer/responsive_sizer.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -28,7 +31,6 @@ class YourSupplyLogsListWidget extends StatefulWidget {
 class _YourSupplyLogsListWidgetState extends State<YourSupplyLogsListWidget> {
   final SupplylogApi _api = SupplylogApi();
   List<Map<String, dynamic>> _logs = [];
-  List<Map<String, dynamic>> _approvedLogs = [];
   List<Map<String, dynamic>> _unapprovedLogs = [];
   Map<String, TextEditingController> _fuelRateControllers = {};
   final NotificationService _notificationService = NotificationService();
@@ -67,96 +69,6 @@ class _YourSupplyLogsListWidgetState extends State<YourSupplyLogsListWidget> {
     await _notificationService.requestNotificationPermission();
   }
 
-  // Add these methods at class level, after your variables but before initState()
-
-  double _getLatestRateValue(dynamic rateInfo) {
-    if (rateInfo == null) return 0.0;
-
-    if (rateInfo is Map<String, dynamic>) {
-      return double.tryParse(rateInfo['rate']?.toString() ?? '0') ?? 0.0;
-    } else if (rateInfo is List && rateInfo.isNotEmpty) {
-      final firstItem = rateInfo[0];
-      if (firstItem is Map<String, dynamic>) {
-        return double.tryParse(firstItem['rate']?.toString() ?? '0') ?? 0.0;
-      }
-    }
-    return 0.0;
-  }
-
-  String _getEffectiveDate(dynamic rateInfo) {
-    if (rateInfo == null) return '';
-
-    if (rateInfo is Map<String, dynamic>) {
-      return rateInfo['effective_date']?.toString() ?? '';
-    } else if (rateInfo is List && rateInfo.isNotEmpty) {
-      final firstItem = rateInfo[0];
-      if (firstItem is Map<String, dynamic>) {
-        return firstItem['effective_date']?.toString() ?? '';
-      }
-    }
-    return '';
-  }
-
-  bool _isAfterEffectiveDate(dynamic rateInfo) {
-    if (rateInfo == null) return false;
-
-    String effectiveDate = _getEffectiveDate(rateInfo);
-    if (effectiveDate.isEmpty) return false;
-
-    try {
-      DateTime effectiveDateParsed = DateTime.parse(effectiveDate);
-      DateTime now = DateTime.now();
-      DateTime nowDateOnly = DateTime(now.year, now.month, now.day);
-      DateTime effectiveDateOnly = DateTime(effectiveDateParsed.year,
-          effectiveDateParsed.month, effectiveDateParsed.day);
-
-      return nowDateOnly.isAfter(effectiveDateOnly) ||
-          nowDateOnly.isAtSameMomentAs(effectiveDateOnly);
-    } catch (e) {
-      print('Error parsing effective date: $e');
-      return false;
-    }
-  }
-
-  Future<void> _autoUpdateCurrentMonthRates() async {
-    DateTime now = DateTime.now();
-
-    for (var log in _unapprovedLogs) {
-      DateTime logDate = DateTime.tryParse(log['date'] ?? '') ?? DateTime.now();
-      bool isFromCurrentMonth =
-          logDate.year == now.year && logDate.month == now.month;
-
-      if (isFromCurrentMonth) {
-        final vendorId = log['vendor_id']?.toString();
-        final latestRateInfo = vendorId != null ? _latestRates[vendorId] : null;
-
-        if (latestRateInfo != null) {
-          final latestRate = _getLatestRateValue(latestRateInfo);
-          final currentRate =
-              double.tryParse(log['fuel_rate']?.toString() ?? '0') ?? 0.0;
-
-          if (latestRate != currentRate) {
-            final logId = log['id'].toString();
-
-            // Update the controller
-            if (_fuelRateControllers.containsKey(logId)) {
-              _fuelRateControllers[logId]?.text = latestRate.toString();
-            }
-
-            // Update the log data
-            final logIndex =
-                _logs.indexWhere((l) => l['id'].toString() == logId);
-            if (logIndex != -1) {
-              setState(() {
-                _logs[logIndex]['fuel_rate'] = latestRate;
-              });
-            }
-          }
-        }
-      }
-    }
-  }
-
   Future<void> _fetchLatestRatesForUnapprovedLogs() async {
     try {
       for (var log in _unapprovedLogs) {
@@ -170,9 +82,6 @@ class _YourSupplyLogsListWidgetState extends State<YourSupplyLogsListWidget> {
           }
         }
       }
-
-      // After fetching all rates, auto-update current month logs
-      await _autoUpdateCurrentMonthRates();
     } catch (e) {
       print('Error fetching latest rates: $e');
     }
@@ -265,8 +174,6 @@ class _YourSupplyLogsListWidgetState extends State<YourSupplyLogsListWidget> {
     }).toList();
 
     setState(() {
-      _approvedLogs =
-          filtered.where((log) => _isApproved(log['isApproved'])).toList();
       _unapprovedLogs =
           filtered.where((log) => !_isApproved(log['isApproved'])).toList();
     });
@@ -339,32 +246,6 @@ class _YourSupplyLogsListWidgetState extends State<YourSupplyLogsListWidget> {
       showTopMessage(context, "Log deleted successfully");
     } catch (e) {
       showTopMessage(context, "Error deleting log: $e");
-    }
-  }
-
-  Future<void> _toggleApproval(String id, bool currentStatus) async {
-    setState(() {
-      final logIndex = _logs.indexWhere((log) => log['id'].toString() == id);
-      if (logIndex != -1) {
-        _logs[logIndex]['isApproved'] = !currentStatus;
-      }
-      _applyFilters();
-    });
-
-    try {
-      await _api.updateApprovalStatus(id, !currentStatus);
-
-      showTopMessage(context, "Log approval status updated successfully");
-    } catch (e) {
-      setState(() {
-        final logIndex = _logs.indexWhere((log) => log['id'].toString() == id);
-        if (logIndex != -1) {
-          _logs[logIndex]['isApproved'] = currentStatus;
-        }
-        _applyFilters();
-      });
-
-      showTopMessage(context, "Error updating approval: $e");
     }
   }
 
@@ -592,9 +473,7 @@ class _YourSupplyLogsListWidgetState extends State<YourSupplyLogsListWidget> {
   }
 
   Widget _buildLogCard(Map<String, dynamic> log, {required bool isApproved}) {
-    final approvalStatus = _isApproved(log['isApproved']);
     final logId = log['id'].toString();
-    final vendorId = log['vendor_id']?.toString();
 
     // Initialize controller if it doesn't exist
     if (!_fuelRateControllers.containsKey(logId)) {
@@ -602,269 +481,260 @@ class _YourSupplyLogsListWidgetState extends State<YourSupplyLogsListWidget> {
           TextEditingController(text: log['fuel_rate']?.toString() ?? '0');
     }
 
-    final latestRateInfo = vendorId != null ? _latestRates[vendorId] : null;
-
-    final latestRate = _getLatestRateValue(latestRateInfo);
-    final currentRate =
-        double.tryParse(log['fuel_rate']?.toString() ?? '0') ?? 0.0;
-
-    final hasNewRate = latestRateInfo != null && latestRate != currentRate;
-
-    double _getDisplayRate(Map<String, dynamic> log) {
-      final vendorId = log['vendor_id']?.toString();
-      final latestRateInfo = vendorId != null ? _latestRates[vendorId] : null;
-
-      if (latestRateInfo == null) {
-        return double.tryParse(log['fuel_rate']?.toString() ?? '0') ?? 0.0;
-      }
-
-      final latestRate = _getLatestRateValue(latestRateInfo);
-      final currentRate =
-          double.tryParse(log['fuel_rate']?.toString() ?? '0') ?? 0.0;
-
-      // Get log date and current date
-      DateTime logDate = DateTime.tryParse(log['date'] ?? '') ?? DateTime.now();
-      DateTime now = DateTime.now();
-
-      // Check if log is from current month
-      bool isFromCurrentMonth =
-          logDate.year == now.year && logDate.month == now.month;
-
-      // For current month logs, automatically use new rate if available
-      if (isFromCurrentMonth && latestRate != currentRate) {
-        return latestRate;
-      }
-
-      // For previous month logs, use current rate (until manually updated)
-      return currentRate;
-    }
-
-    // Updated method to check if we should show "New Rate Available"
-    bool _shouldShowNewRateAvailable(Map<String, dynamic> log) {
-      final vendorId = log['vendor_id']?.toString();
-      final latestRateInfo = vendorId != null ? _latestRates[vendorId] : null;
-
-      if (latestRateInfo == null) return false;
-
-      final latestRate = _getLatestRateValue(latestRateInfo);
-      final currentRate =
-          double.tryParse(log['fuel_rate']?.toString() ?? '0') ?? 0.0;
-
-      // Only show if rates are different
-      if (latestRate == currentRate) return false;
-
-      // Get log date and current date
-      DateTime logDate = DateTime.tryParse(log['date'] ?? '') ?? DateTime.now();
-      DateTime now = DateTime.now();
-
-      // Check if log is from previous month
-      bool isFromPreviousMonth = logDate.year < now.year ||
-          (logDate.year == now.year && logDate.month < now.month);
-
-      // Show "New Rate Available" only for previous month logs
-      return isFromPreviousMonth;
-    }
-
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       color: Colors.white,
       child: ListTile(
-        title: Text(
-          log['vendor_description'] ??
-              'Vendor #${log['vendor_id'] ?? 'Unknown'}',
-          overflow: TextOverflow.visible,
-          softWrap: false,
-          style: TextStyle(fontWeight: FontWeight.bold),
-        ),
-        subtitle: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Text(
-                  'Location:',
-                  style: TextStyle(fontSize: 14.sp),
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(width: 8),
-                Text(log['location_description'] ??
-                    'Location #${log['location_id'] ?? 'Unknown'}'),
-              ],
-            ),
-            SizedBox(height: 4),
-            Row(
-              children: [
-                Text(
-                  'Date:',
-                  style: TextStyle(fontSize: 14.sp),
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(width: 8),
-                Text(formatDate(log['date'] ?? '')),
-              ],
-            ),
-            SizedBox(height: 4),
-            Row(
-              children: [
-                Text(
-                  'Invoice #:',
-                  style: TextStyle(fontSize: 14.sp),
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(width: 8),
-                Text(log['invoicenumber'] ?? 'Unknown Vehicle'),
-              ],
-            ),
-            SizedBox(height: 4),
-            Row(
-              children: [
-                Text(
-                  'Quantity:',
-                  style: TextStyle(fontSize: 14.sp),
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(width: 8),
-                Text('${log['quantity'] ?? 'N/A'}'),
-              ],
-            ),
-            SizedBox(height: 4),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Fuel Type:',
-                  style: TextStyle(fontSize: 14.sp),
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(width: 8),
-                Flexible(
-                  child: Text(
-                    "${log['fueltype_description'] ?? ''}",
-                    softWrap: true,
-                    overflow: TextOverflow.visible,
-                  ),
-                ),
-              ],
-            ),
-            SizedBox(height: 4),
-            Row(
-              children: [
-                Text(
-                  'Rate:',
-                  style: TextStyle(fontSize: 14.sp),
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  'Rs ${formatAmount(double.tryParse(log['fuel_rate']?.toString() ?? '0') ?? 0)}',
-                ),
-              ],
-            ),
-            SizedBox(height: 4),
-            Row(
-              children: [
-                Text(
-                  'Total Amount:',
-                  style: TextStyle(fontSize: 14.sp),
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(width: 8),
-                Text('Rs ${formatAmount(_calculateTotalAmount([log]))}'),
-              ],
-            ),
-            SizedBox(height: 4),
-            if ((log['vehiclephoto']?.toString().isNotEmpty ?? false) ||
-                (log['weightslip']?.toString().isNotEmpty ?? false))
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Row(
-                  children: [
-                    if (log['vehiclephoto'] != null &&
-                        log['vehiclephoto'].toString().isNotEmpty)
-                      Expanded(
-                        child: _buildImageWidget(
-                            context, log['vehiclephoto'], "Vehicle Photo"),
-                      ),
-                  ],
-                ),
-              ),
-          ],
-        ),
-        trailing: roleId == '13'
-            ? Row(
-                mainAxisSize: MainAxisSize.min,
+          title: Text(
+            log['vendor_description'] ??
+                'Vendor #${log['vendor_id'] ?? 'Unknown'}',
+            overflow: TextOverflow.visible,
+            softWrap: false,
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
+          subtitle: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
                 children: [
-                  IconButton(
-                    icon: Icon(Icons.edit),
-                    onPressed: () {
-                      Get.to(() => AddSupplyLog(existingLog: log));
-                    },
+                  Text(
+                    'Location:',
+                    style: TextStyle(fontSize: 14.sp),
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  IconButton(
-                    icon: Icon(Icons.delete),
-                    onPressed: () {
-                      showDialog(
-                        context: context,
-                        builder: (context) => AlertDialog(
-                          title: Text('Confirm Delete'),
-                          content: Text(
-                              'Are you sure you want to delete this supply log?'),
-                          actions: [
-                            TextButton(
-                              onPressed: () => Navigator.pop(context),
-                              child: Text('Cancel'),
-                            ),
-                            ElevatedButton(
-                              style: ElevatedButton.styleFrom(
-                                  backgroundColor: Colors.red),
-                              child: const Text("Delete",
-                                  style: TextStyle(color: Colors.white)),
-                              onPressed: () {
-                                Navigator.pop(context);
-                                _deleteLog(log['id'].toString());
-                              },
-                            ),
-                          ],
-                        ),
-                      );
-                    },
+                  const SizedBox(width: 8),
+                  Text(log['location_description'] ??
+                      'Location #${log['location_id'] ?? 'Unknown'}'),
+                ],
+              ),
+              SizedBox(height: 4),
+              Row(
+                children: [
+                  Text(
+                    'Date:',
+                    style: TextStyle(fontSize: 14.sp),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(formatDate(log['date'] ?? '')),
+                ],
+              ),
+              SizedBox(height: 4),
+              Row(
+                children: [
+                  Text(
+                    'Invoice #:',
+                    style: TextStyle(fontSize: 14.sp),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(log['invoicenumber'] ?? 'Unknown Vehicle'),
+                ],
+              ),
+              SizedBox(height: 4),
+              Row(
+                children: [
+                  Text(
+                    'Quantity:',
+                    style: TextStyle(fontSize: 14.sp),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(width: 8),
+                  Text('${log['quantity'] ?? 'N/A'}'),
+                ],
+              ),
+              SizedBox(height: 4),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Fuel Type:',
+                    style: TextStyle(fontSize: 14.sp),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      "${log['fueltype_description'] ?? ''}",
+                      softWrap: true,
+                      overflow: TextOverflow.visible,
+                    ),
                   ),
                 ],
-              )
-            : roleId == '17'
-                ? Switch(
-                    value: approvalStatus,
-                    activeColor: Colors.green,
-                    onChanged: (value) async {
-                      final paidAmount = double.tryParse(
-                              log['paid_amount']?.toString() ?? '0') ??
-                          0;
+              ),
+              SizedBox(height: 4),
+              Row(
+                children: [
+                  Text(
+                    'Rate:',
+                    style: TextStyle(fontSize: 14.sp),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Rs ${log['fuel_rate']?.toString() ?? '0'}',
+                  ),
+                ],
+              ),
+              SizedBox(height: 4),
+              Row(
+                children: [
+                  Text(
+                    'Total Amount:',
+                    style: TextStyle(fontSize: 14.sp),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(width: 8),
+                  Text('Rs ${_calculateTotalAmount([log])}'),
+                ],
+              ),
+              SizedBox(height: 4),
+              if ((log['vehiclephoto']?.toString().isNotEmpty ?? false) ||
+                  (log['invoicepdf']?.toString().isNotEmpty ?? false))
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Row(
+                    children: [
+                      if (log['vehiclephoto'] != null &&
+                          log['vehiclephoto'].toString().isNotEmpty)
+                        Expanded(
+                          child: _buildImageWidget(
+                              context, log['vehiclephoto'], "Invoice Photo"),
+                        ),
+                      if (log['invoicepdf'] != null &&
+                          log['invoicepdf'].toString().isNotEmpty)
+                        Expanded(
+                          child: Column(
+                            children: [
+                              Text("Invoice PDF",
+                                  style: TextStyle(fontSize: 12)),
+                              SizedBox(height: 4),
+                              GestureDetector(
+                                onTap: () async {
+                                  final status =
+                                      await Permission.storage.request();
+                                  if (status.isGranted) {
+                                    try {
+                                      final pdfUrl =
+                                          imageBaseUrl + log['invoicepdf'];
+                                      final fileName = pdfUrl.split('/').last;
+                                      final response =
+                                          await http.get(Uri.parse(pdfUrl));
 
-                      if (!value && paidAmount > 0) {
-                        showTopMessage(context,
-                            'Payment received from vendor. Unapproval not permitted',
-                            isError: true);
-                        return;
-                      }
+                                      if (response.statusCode == 200) {
+                                        Directory? directory;
 
-                      // Toggle approval status in DB or state
-                      await _toggleApproval(
-                          log['id'].toString(), approvalStatus);
+                                        if (Platform.isAndroid) {
+                                          directory =
+                                              await getExternalStorageDirectory();
 
-                      // Show approval notification
-                      await _notificationService.showApprovalNotification(
-                        vendorName:
-                            log['vendor_description'] ?? 'Unknown Vendor',
-                        invoicenumber: log['invoicenumber'] ?? 'Unknown',
-                        fuelRate: double.tryParse(
-                                log['fuel_rate']?.toString() ?? '0') ??
-                            0,
-                        isApproved: approvalStatus,
-                      );
-                    },
-                  )
-                : null,
-      ),
+                                          if (directory != null) {
+                                            final downloadsDir = Directory(
+                                                '${directory.path}/Download');
+                                            if (!await downloadsDir.exists()) {
+                                              await downloadsDir.create(
+                                                  recursive: true);
+                                            }
+                                            directory = downloadsDir;
+                                          }
+                                        } else if (Platform.isIOS) {
+                                          directory =
+                                              await getApplicationDocumentsDirectory();
+                                        }
+
+                                        if (directory != null) {
+                                          final filePath =
+                                              '${directory.path}/$fileName';
+                                          final file = File(filePath);
+                                          await file
+                                              .writeAsBytes(response.bodyBytes);
+
+                                          // Open the file
+                                          final result =
+                                              await OpenFile.open(filePath);
+                                          if (result.type != ResultType.done) {
+                                            showTopMessage(
+                                                context, "Could not open file",
+                                                isError: true);
+                                          }
+                                        } else {
+                                          showTopMessage(context,
+                                              "Could not access storage",
+                                              isError: true);
+                                        }
+                                      } else {
+                                        showTopMessage(
+                                            context, "Failed to download PDF",
+                                            isError: true);
+                                      }
+                                    } catch (e) {
+                                      showTopMessage(context, "Error: $e",
+                                          isError: true);
+                                    }
+                                  } else {
+                                    showTopMessage(
+                                        context, "Storage permission denied",
+                                        isError: true);
+                                  }
+                                },
+                                child: Container(
+                                  height: 80,
+                                  width: 80,
+                                  decoration: BoxDecoration(
+                                    color: Colors.grey[300],
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Icon(Icons.picture_as_pdf, size: 40),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                icon: Icon(Icons.edit),
+                onPressed: () {
+                  Get.to(() => AddSupplyLog(existingLog: log));
+                },
+              ),
+              IconButton(
+                icon: Icon(Icons.delete),
+                onPressed: () {
+                  showDialog(
+                    context: context,
+                    builder: (context) => AlertDialog(
+                      title: Text('Confirm Delete'),
+                      content: Text(
+                          'Are you sure you want to delete this supply log?'),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(context),
+                          child: Text('Cancel'),
+                        ),
+                        ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.red),
+                          child: const Text("Delete",
+                              style: TextStyle(color: Colors.white)),
+                          onPressed: () {
+                            Navigator.pop(context);
+                            _deleteLog(log['id'].toString());
+                          },
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ],
+          )),
     );
   }
 
@@ -897,11 +767,11 @@ class _YourSupplyLogsListWidgetState extends State<YourSupplyLogsListWidget> {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(
-                              'Unapproved Transactions',
+                              'Approved Transactions',
                               style: TextStyle(
                                 fontSize: 18.sp,
                                 fontWeight: FontWeight.bold,
-                                color: Colors.redAccent,
+                                color: Colors.green,
                               ),
                             ),
                             Text(
@@ -909,7 +779,7 @@ class _YourSupplyLogsListWidgetState extends State<YourSupplyLogsListWidget> {
                               style: TextStyle(
                                 fontSize: 16.sp,
                                 fontWeight: FontWeight.w600,
-                                color: Colors.redAccent,
+                                color: Colors.green,
                               ),
                             ),
                           ],
@@ -919,7 +789,7 @@ class _YourSupplyLogsListWidgetState extends State<YourSupplyLogsListWidget> {
                           ? Padding(
                               padding: const EdgeInsets.symmetric(
                                   vertical: 12, horizontal: 16),
-                              child: Text('No unapproved transactions.'),
+                              child: Text('No Approved transactions.'),
                             )
                           : ListView.builder(
                               shrinkWrap: true,
@@ -928,46 +798,6 @@ class _YourSupplyLogsListWidgetState extends State<YourSupplyLogsListWidget> {
                               itemBuilder: (context, index) {
                                 final log = _unapprovedLogs[index];
                                 return _buildLogCard(log, isApproved: false);
-                              },
-                            ),
-                      SizedBox(height: 24),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              'Approved Transactions',
-                              style: TextStyle(
-                                fontSize: 18.sp,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.green,
-                              ),
-                            ),
-                            Text(
-                              'Rs ${formatAmount(_calculateTotalAmount(_approvedLogs))}',
-                              style: TextStyle(
-                                fontSize: 16.sp,
-                                fontWeight: FontWeight.w600,
-                                color: Colors.green,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      _approvedLogs.isEmpty
-                          ? Padding(
-                              padding: const EdgeInsets.symmetric(
-                                  vertical: 12, horizontal: 16),
-                              child: Text('No approved transactions.'),
-                            )
-                          : ListView.builder(
-                              shrinkWrap: true,
-                              physics: NeverScrollableScrollPhysics(),
-                              itemCount: _approvedLogs.length,
-                              itemBuilder: (context, index) {
-                                final log = _approvedLogs[index];
-                                return _buildLogCard(log, isApproved: true);
                               },
                             ),
                     ],

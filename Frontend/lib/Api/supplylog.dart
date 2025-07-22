@@ -57,8 +57,8 @@ class SupplylogApi {
     String gst,
     String gstAmount,
     String totalValue,
-    File vehiclephoto,
-    File? invoicepdf, // ✅ NEW
+    File? vehiclephoto, // <-- Made nullable
+    File? invoicepdf,
   ) async {
     var uri = Uri.parse('$baseUrl/create');
     var request = http.MultipartRequest('POST', uri);
@@ -75,12 +75,14 @@ class SupplylogApi {
     request.fields['gstAmount'] = gstAmount;
     request.fields['totalValue'] = totalValue;
 
-    // Add vehicle photo
-    request.files.add(await http.MultipartFile.fromPath(
-      'vehiclephoto',
-      vehiclephoto.path,
-      filename: basename(vehiclephoto.path),
-    ));
+    // ✅ Only add vehiclephoto if not null and exists
+    if (vehiclephoto != null && vehiclephoto.existsSync()) {
+      request.files.add(await http.MultipartFile.fromPath(
+        'vehiclephoto',
+        vehiclephoto.path,
+        filename: basename(vehiclephoto.path),
+      ));
+    }
 
     if (invoicepdf != null && invoicepdf.existsSync()) {
       request.files.add(await http.MultipartFile.fromPath(
@@ -89,21 +91,6 @@ class SupplylogApi {
         filename: basename(invoicepdf.path),
       ));
     }
-
-    print('Sending log data:');
-    print({
-      'date': date,
-      'invoicenumber': invoicenumber,
-      'quantity': quantity,
-      'vendor_id': vendor_id,
-      'location_id': location_id,
-      'fueltype_id': fueltype_id,
-      'fuel_rate': fuel_rate,
-      'value': value,
-      'gst': gst,
-      'gstAmount': gstAmount,
-      'totalValue': totalValue,
-    });
 
     final streamedResponse = await request.send();
     final response = await http.Response.fromStream(streamedResponse);
@@ -127,7 +114,7 @@ class SupplylogApi {
     String gst,
     String gstAmount,
     String totalValue,
-    File vehiclephoto,
+    File? vehiclephoto, // <-- Also make nullable
     File? invoicepdf,
   ) async {
     var uri = Uri.parse('$baseUrl/edit/$id');
@@ -147,7 +134,7 @@ class SupplylogApi {
     request.fields['gstAmount'] = gstAmount;
     request.fields['totalValue'] = totalValue;
 
-    if (vehiclephoto.existsSync()) {
+    if (vehiclephoto != null && vehiclephoto.existsSync()) {
       request.files.add(await http.MultipartFile.fromPath(
         'vehiclephoto',
         vehiclephoto.path,
@@ -155,7 +142,6 @@ class SupplylogApi {
       ));
     }
 
-    // ✅ Add invoice PDF if present
     if (invoicepdf != null && invoicepdf.existsSync()) {
       request.files.add(await http.MultipartFile.fromPath(
         'invoicepdf',
