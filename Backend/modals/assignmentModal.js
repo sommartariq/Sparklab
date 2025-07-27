@@ -7,10 +7,9 @@ const assignFuelTypesToVendor = async (vendorId, assignments) => {
 
   try {
     // Remove previous assignments
-    await conn.query(
-      "DELETE FROM fueltypeassignments WHERE vendor_id = ?",
-      [vendorId]
-    );
+    await conn.query("DELETE FROM fueltypeassignments WHERE vendor_id = ?", [
+      vendorId,
+    ]);
 
     // Insert new assignments
     for (const a of assignments) {
@@ -51,7 +50,27 @@ const getFuelAssignmentsByVendor = async (vendorId) => {
   return rows;
 };
 
+// Get all fuel assignments for all vendors
+const getAllFuelAssignments = async () => {
+  const [rows] = await db.query(
+    `SELECT 
+        vfa.id,
+        vfa.vendor_id,
+        v.description AS vendor_description,
+        vfa.fueltype_id,
+        ft.description AS fueltype_description,
+        vfa.rate,
+        vfa.effective_date,
+        vfa.active
+     FROM fueltypeassignments vfa
+     JOIN fueltypes ft ON vfa.fueltype_id = ft.id
+     JOIN vendors v ON vfa.vendor_id = v.id`
+  );
+  return rows;
+};
+
 module.exports = {
   assignFuelTypesToVendor,
   getFuelAssignmentsByVendor,
+  getAllFuelAssignments,
 };

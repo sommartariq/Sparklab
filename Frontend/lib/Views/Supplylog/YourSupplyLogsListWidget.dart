@@ -44,16 +44,17 @@ class _YourSupplyLogsListWidgetState extends State<YourSupplyLogsListWidget> {
   // Filter fields
   DateTime? _fromDate;
   DateTime? _toDate;
-  String? _selectedLocation;
   String? _selectedVendor;
 
   // Unique lists for filters
-  List<String> _locations = [];
   List<String> _vendors = [];
 
   @override
   void initState() {
     super.initState();
+    final now = DateTime.now();
+    _fromDate = DateTime(now.year, 1, 1);
+    _toDate = DateTime(now.year, now.month, now.day);
     _initializeNotifications();
     _loadRoleId();
     _fetchLogs();
@@ -92,13 +93,6 @@ class _YourSupplyLogsListWidgetState extends State<YourSupplyLogsListWidget> {
       final logs = await _api.fetchSupplyLog();
       setState(() {
         _logs = logs;
-
-        _locations = _logs
-            .map<String?>((e) => e['location_description'] as String?)
-            .where((desc) => desc != null && desc.isNotEmpty)
-            .cast<String>()
-            .toSet()
-            .toList();
 
         _vendors = _logs
             .map<String?>((e) => e['vendor_description'] as String?)
@@ -158,19 +152,11 @@ class _YourSupplyLogsListWidgetState extends State<YourSupplyLogsListWidget> {
       bool matchesFromDate = _fromDate == null || !logDate.isBefore(_fromDate!);
       bool matchesToDate = _toDate == null || !logDate.isAfter(_toDate!);
 
-      bool matchesLocation = _selectedLocation == null ||
-          _selectedLocation == 'All' ||
-          (log['location_description'] ?? 'Unknown Location') ==
-              _selectedLocation;
-
       bool matchesVendor = _selectedVendor == null ||
           _selectedVendor == 'All' ||
           (log['vendor_description'] ?? 'Unknown Vendor') == _selectedVendor;
 
-      return matchesFromDate &&
-          matchesToDate &&
-          matchesLocation &&
-          matchesVendor;
+      return matchesFromDate && matchesToDate && matchesVendor;
     }).toList();
 
     setState(() {
@@ -246,6 +232,146 @@ class _YourSupplyLogsListWidgetState extends State<YourSupplyLogsListWidget> {
       showTopMessage(context, "Log deleted successfully");
     } catch (e) {
       showTopMessage(context, "Error deleting log: $e");
+    }
+  }
+
+  // Updated permission handling method
+  Future<bool> _requestStoragePermission() async {
+    // For Android 13+ (API 33+), we don't need storage permissions for app-specific directories
+    if (Platform.isAndroid) {
+      final androidInfo = await _getAndroidVersion();
+
+      if (androidInfo >= 33) {
+        // Android 13+ - No permission needed for app-specific directories
+        return true;
+      } else if (androidInfo >= 30) {
+        // Android 11+ (API 30+) - Use MANAGE_EXTERNAL_STORAGE
+        var status = await Permission.manageExternalStorage.status;
+        if (!status.isGranted) {
+          status = await Permission.manageExternalStorage.request();
+        }
+        return status.isGranted;
+      } else {
+        // Android 10 and below - Use legacy storage permissions
+        var status = await Permission.storage.status;
+        if (!status.isGranted) {
+          status = await Permission.storage.request();
+        }
+        return status.isGranted;
+      }
+    }
+    return true; // iOS doesn't need these permissions
+  }
+
+  Future<int> _getAndroidVersion() async {
+    // This is a simple way to get Android version
+    // You might want to use device_info_plus package for more accurate detection
+    try {
+      return Platform.version.contains('API')
+          ? int.parse(Platform.version.split('API ')[1].split(')')[0])
+          : 30; // Default to API 30 if can't parse
+    } catch (e) {
+      return 30; // Default fallback
+    }
+  }
+
+  // Updated download method
+  Future<void> _downloadPDF(String pdfPath) async {
+    try {
+      // Request permission
+      final hasPermission = await _requestStoragePermission();
+
+      if (!hasPermission) {
+        showTopMessage(
+            context, "Storage permission is required to download files",
+            isError: true);
+        return;
+      }
+
+      final pdfUrl = imageBaseUrl + pdfPath;
+      final fileName = pdfPath.split('/').last;
+
+      // Show loading indicator
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) => const AlertDialog(
+          content: Row(
+            children: [
+              CircularProgressIndicator(),
+              SizedBox(width: 16),
+              Text("Downloading PDF..."),
+            ],
+          ),
+        ),
+      );
+
+      final response = await http.get(Uri.parse(pdfUrl));
+
+      // Close loading dialog
+      Navigator.pop(context);
+
+      if (response.statusCode == 200) {
+        Directory? directory;
+
+        if (Platform.isAndroid) {
+          final androidVersion = await _getAndroidVersion();
+
+          if (androidVersion >= 30) {
+            // For Android 11+, use app-specific directory
+            directory = await getExternalStorageDirectory();
+            if (directory != null) {
+              final downloadsDir = Directory('${directory.path}/Downloads');
+              if (!await downloadsDir.exists()) {
+                await downloadsDir.create(recursive: true);
+              }
+              directory = downloadsDir;
+            }
+          } else {
+            // For older Android versions, try to use public Downloads folder
+            try {
+              directory = Directory('/storage/emulated/0/Download');
+              if (!await directory.exists()) {
+                directory = await getExternalStorageDirectory();
+              }
+            } catch (e) {
+              directory = await getExternalStorageDirectory();
+            }
+          }
+        } else if (Platform.isIOS) {
+          directory = await getApplicationDocumentsDirectory();
+        }
+
+        if (directory != null) {
+          final filePath = '${directory.path}/$fileName';
+          final file = File(filePath);
+          await file.writeAsBytes(response.bodyBytes);
+
+          showTopMessage(context, "PDF downloaded successfully");
+
+          // Try to open the file
+          final result = await OpenFile.open(filePath);
+          if (result.type != ResultType.done) {
+            showTopMessage(
+                context, "PDF saved but could not be opened automatically",
+                isError: false);
+          }
+        } else {
+          showTopMessage(context, "Could not access storage directory",
+              isError: true);
+        }
+      } else {
+        showTopMessage(context,
+            "Failed to download PDF: Server returned ${response.statusCode}",
+            isError: true);
+      }
+    } catch (e) {
+      // Close loading dialog if it's still open
+      if (Navigator.canPop(context)) {
+        Navigator.pop(context);
+      }
+      showTopMessage(context, "Error downloading PDF: $e", isError: true);
+      print('PDF download error: $e');
     }
   }
 
@@ -423,35 +549,12 @@ class _YourSupplyLogsListWidgetState extends State<YourSupplyLogsListWidget> {
               Expanded(
                 child: DropdownButtonFormField<String>(
                   decoration: InputDecoration(
-                    labelText: 'Location',
-                    border: OutlineInputBorder(),
-                  ),
-                  isExpanded: true,
-                  value: _selectedLocation ?? 'All',
-                  items: ['All', ..._locations]
-                      .map((loc) => DropdownMenuItem(
-                            value: loc,
-                            child: Text(loc),
-                          ))
-                      .toList(),
-                  onChanged: (val) {
-                    setState(() {
-                      _selectedLocation = val;
-                    });
-                    _applyFilters();
-                  },
-                ),
-              ),
-              SizedBox(width: 4.w),
-              Expanded(
-                child: DropdownButtonFormField<String>(
-                  decoration: InputDecoration(
                     labelText: 'Vendor',
                     border: OutlineInputBorder(),
                   ),
                   isExpanded: true,
-                  value: _selectedVendor ?? 'All',
-                  items: ['All', ..._vendors]
+                  value: _selectedVendor ?? 'Select Vendor',
+                  items: ['Select Vendor', ..._vendors]
                       .map((vendor) => DropdownMenuItem(
                             value: vendor,
                             child: Text(vendor),
@@ -610,73 +713,7 @@ class _YourSupplyLogsListWidgetState extends State<YourSupplyLogsListWidget> {
                                   style: TextStyle(fontSize: 12)),
                               SizedBox(height: 4),
                               GestureDetector(
-                                onTap: () async {
-                                  final status =
-                                      await Permission.storage.request();
-                                  if (status.isGranted) {
-                                    try {
-                                      final pdfUrl =
-                                          imageBaseUrl + log['invoicepdf'];
-                                      final fileName = pdfUrl.split('/').last;
-                                      final response =
-                                          await http.get(Uri.parse(pdfUrl));
-
-                                      if (response.statusCode == 200) {
-                                        Directory? directory;
-
-                                        if (Platform.isAndroid) {
-                                          directory =
-                                              await getExternalStorageDirectory();
-
-                                          if (directory != null) {
-                                            final downloadsDir = Directory(
-                                                '${directory.path}/Download');
-                                            if (!await downloadsDir.exists()) {
-                                              await downloadsDir.create(
-                                                  recursive: true);
-                                            }
-                                            directory = downloadsDir;
-                                          }
-                                        } else if (Platform.isIOS) {
-                                          directory =
-                                              await getApplicationDocumentsDirectory();
-                                        }
-
-                                        if (directory != null) {
-                                          final filePath =
-                                              '${directory.path}/$fileName';
-                                          final file = File(filePath);
-                                          await file
-                                              .writeAsBytes(response.bodyBytes);
-
-                                          // Open the file
-                                          final result =
-                                              await OpenFile.open(filePath);
-                                          if (result.type != ResultType.done) {
-                                            showTopMessage(
-                                                context, "Could not open file",
-                                                isError: true);
-                                          }
-                                        } else {
-                                          showTopMessage(context,
-                                              "Could not access storage",
-                                              isError: true);
-                                        }
-                                      } else {
-                                        showTopMessage(
-                                            context, "Failed to download PDF",
-                                            isError: true);
-                                      }
-                                    } catch (e) {
-                                      showTopMessage(context, "Error: $e",
-                                          isError: true);
-                                    }
-                                  } else {
-                                    showTopMessage(
-                                        context, "Storage permission denied",
-                                        isError: true);
-                                  }
-                                },
+                                onTap: () => _downloadPDF(log['invoicepdf']),
                                 child: Container(
                                   height: 80,
                                   width: 80,

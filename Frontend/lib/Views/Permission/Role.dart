@@ -30,8 +30,8 @@ class _RolePermissionScreenState extends State<RolePermissionScreen> {
     'Supply Log',
     'Edit Supply Log',
     'Paymet Log',
+    'Payment',
     'Reports',
-    'Supply log Invoice',
     'Vendor Wise log',
     'Ledger',
   ];
@@ -47,8 +47,8 @@ class _RolePermissionScreenState extends State<RolePermissionScreen> {
     'Supply Log': 'Supply Log',
     'Edit Supply Log': 'Edit Supply Log',
     'Paymet Log': 'Paymet Log',
+    'Payment': 'Payment',
     'Reports': 'Reports',
-    'Supply log Invoice': 'Supply log Invoice',
     'Vendor Wise log': 'Vendor Wise log',
     'Ledger': 'Ledger',
   };

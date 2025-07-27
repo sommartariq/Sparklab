@@ -154,19 +154,19 @@ class CustomDrawer extends StatelessWidget {
                             title: Text('Define Fuel Type'),
                             onTap: () => Get.toNamed(AppRoutes.fueltype),
                           ),
-                        if (isAllowed('Assign Fuel Type'))
-                          ListTile(
-                            leading: Icon(Icons.assignment_add),
-                            title: Text('Vendor Wise Fuel Type'),
-                            onTap: () => Get.toNamed(AppRoutes.addassignments),
-                          ),
+                        // if (isAllowed('Assign Fuel Type'))
+                        //   ListTile(
+                        //     leading: Icon(Icons.assignment_add),
+                        //     title: Text('Vendor Wise Fuel Type'),
+                        //     onTap: () => Get.toNamed(AppRoutes.addassignments),
+                        //   ),
                       ],
                     ),
 
                   /// Transactions
                   if (isAllowed('Supply Log') ||
                       isAllowed('Edit Supply Log') ||
-                      isAllowed('Paymet Log'))
+                      isAllowed('Payment'))
                     ExpansionTile(
                       leading: Icon(Icons.swap_horiz),
                       title: Text('Transactions'),
@@ -187,22 +187,29 @@ class CustomDrawer extends StatelessWidget {
                                 ? () => Get.toNamed(AppRoutes.supplylogsheet)
                                 : () => Get.toNamed(AppRoutes.supplylogsheet),
                           ),
-                        if (isAllowed('Paymet Log'))
+                        if (isAllowed('Payment'))
                           ListTile(
-                            leading: Icon(Icons.payment),
-                            title: Text('Paymet Log'),
-                            onTap: () => Get.toNamed(AppRoutes.paymentlog),
+                            leading: Icon(Icons.payments),
+                            title: Text('Payment'),
+                            onTap: () => Get.toNamed(AppRoutes.payment),
                           ),
                       ],
                     ),
 
                   if (isAllowed('Supply log Invoice ') ||
                       isAllowed('Vendor Wise log') ||
+                      isAllowed('Paymet Log') ||
                       (isAllowed('Ledger')))
                     ExpansionTile(
                       leading: Icon(Icons.report),
                       title: Text('Reports'),
                       children: [
+                        if (isAllowed('Paymet Log'))
+                          ListTile(
+                            leading: Icon(Icons.payment),
+                            title: Text('Paymet Log'),
+                            onTap: () => Get.toNamed(AppRoutes.paymentlog),
+                          ),
                         if (isAllowed('Vendor Wise log'))
                           ListTile(
                             leading: Icon(Icons.recent_actors),

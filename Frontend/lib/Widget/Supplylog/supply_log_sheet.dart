@@ -133,6 +133,7 @@ class _SupplyLogSheetState extends State<SupplyLogSheet> {
     _rateController.text = widget.initialRate ?? '';
     _valueController.text = widget.initialValue ?? '';
     _gstController.text = widget.initialGst ?? '';
+    _gstAmountController.text = widget.initialGstAmount ?? '';
     _totalValueController.text = widget.initialTotalValue ?? '';
 
     _quantityController.addListener(_updateValue);

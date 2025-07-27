@@ -26,18 +26,16 @@ class _LedgerState extends State<Ledger> {
 
   List<Map<String, dynamic>> _allSupplyLogs = [];
   List<Map<String, dynamic>> _filteredSupplyLogs = [];
-  // ignore: unused_field
   bool _isLoading = true;
-  // ignore: unused_field
   String _error = '';
 
   // Filter variables
-  String _selectedVendor = 'All';
+  String _selectedVendor = 'Select Vendor';
   DateTime? _selectedStartDate;
   DateTime? _selectedEndDate;
 
   // Lists for filter dropdowns
-  List<String> _vendors = ['All'];
+  List<String> _vendors = ['Select Vendor'];
 
   @override
   void initState() {
@@ -48,7 +46,6 @@ class _LedgerState extends State<Ledger> {
 
     _fetchSupplyLogs();
   }
-
 
   Future<void> _fetchSupplyLogs() async {
     try {
@@ -73,17 +70,12 @@ class _LedgerState extends State<Ledger> {
   }
 
   void _extractFilterOptions() {
-    Set<String> vendorSet = {'All'};
-    Set<String> locationSet = {'All'};
+    Set<String> vendorSet = {'Select Vendor'};
 
     for (var log in _allSupplyLogs) {
       if (log['vendor_description'] != null &&
           log['vendor_description'].toString().isNotEmpty) {
         vendorSet.add(log['vendor_description'].toString());
-      }
-      if (log['location_description'] != null &&
-          log['location_description'].toString().isNotEmpty) {
-        locationSet.add(log['location_description'].toString());
       }
     }
 
@@ -93,9 +85,15 @@ class _LedgerState extends State<Ledger> {
   }
 
   void _applyFilters() {
+    if (_selectedVendor == 'Select Vendor') {
+      setState(() {
+        _filteredSupplyLogs = [];
+      });
+      return;
+    }
     List<Map<String, dynamic>> filtered = _allSupplyLogs.where((log) {
       // Vendor filter
-      if (_selectedVendor != 'All' &&
+      if (_selectedVendor != 'Select Vendor' &&
           log['vendor_description'] != _selectedVendor) {
         return false;
       }
@@ -136,7 +134,7 @@ class _LedgerState extends State<Ledger> {
 
   void _resetFilters() {
     setState(() {
-      _selectedVendor = 'All';
+      _selectedVendor = 'Select Vendor';
       _selectedStartDate = null;
       _selectedEndDate = null;
     });
@@ -163,8 +161,24 @@ class _LedgerState extends State<Ledger> {
     }
   }
 
+  /// Group logs by vendor
+  Map<String, List<Map<String, dynamic>>> _groupedLogsByVendor() {
+    Map<String, List<Map<String, dynamic>>> grouped = {};
+    for (var log in _filteredSupplyLogs) {
+      final vendor = log['vendor_description'] ?? 'Unknown';
+      if (!grouped.containsKey(vendor)) {
+        grouped[vendor] = [];
+      }
+      grouped[vendor]!.add(log);
+    }
+    return grouped;
+  }
+
   @override
   Widget build(BuildContext context) {
+    final groupedLogs = _groupedLogsByVendor();
+    final vendors = groupedLogs.keys.toList();
+
     return Scaffold(
       key: _scaffoldKey,
       drawer: CustomDrawer(),
@@ -208,20 +222,26 @@ class _LedgerState extends State<Ledger> {
               _buildFilterSection(),
               // Supply Logs List
               if (_filteredSupplyLogs.isEmpty)
-                Container(
-                  padding: EdgeInsets.all(8.w),
-                  child: Column(
-                    children: [
-                      Icon(Icons.inbox, size: 15.w, color: Colors.grey),
-                      SizedBox(height: 2.h),
-                      Text(
-                        'No supplier ledger found',
-                        style: TextStyle(
-                          fontSize: 16.sp,
-                          color: Colors.grey[600],
+                SizedBox(
+                  height: MediaQuery.of(context).size.height * 0.3,
+                  child: Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.inbox, size: 15.w, color: Colors.grey),
+                        SizedBox(height: 2.h),
+                        Text(
+                          _selectedVendor == 'Select Vendor'
+                              ? 'Please select a vendor to view ledger'
+                              : 'No supplier ledger found',
+                          style: TextStyle(
+                            fontSize: 16.sp,
+                            color: Colors.grey[600],
+                          ),
+                          textAlign: TextAlign.center,
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 )
               else
@@ -246,9 +266,12 @@ class _LedgerState extends State<Ledger> {
                     ListView.builder(
                       shrinkWrap: true,
                       physics: const NeverScrollableScrollPhysics(),
-                      itemCount: _filteredSupplyLogs.length,
+                      itemCount: vendors.length,
                       itemBuilder: (context, index) {
-                        return _buildSupplyLogCard(_filteredSupplyLogs[index]);
+                        final vendor = vendors[index];
+                        final vendorEntries = groupedLogs[vendor]!;
+                        return _buildSupplyLogCardForVendor(
+                            vendor, vendorEntries);
                       },
                     ),
                   ],
@@ -260,7 +283,8 @@ class _LedgerState extends State<Ledger> {
     );
   }
 
-  Widget _buildSupplyLogCard(Map<String, dynamic> log) {
+  Widget _buildSupplyLogCardForVendor(
+      String vendor, List<Map<String, dynamic>> entries) {
     return Container(
       margin: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.h),
       padding: EdgeInsets.all(4.w),
@@ -279,227 +303,73 @@ class _LedgerState extends State<Ledger> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                '${log['vendor_description'] ?? 'N/A'}',
-                style: TextStyle(
-                  fontSize: 16.sp,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-             ],
+          Text(
+            vendor,
+            style: TextStyle(
+              fontSize: 16.sp,
+              fontWeight: FontWeight.bold,
+            ),
           ),
           SizedBox(height: 1.h),
-          Row(
-            children: [
-              Text(
-                'Location:',
-                style: TextStyle(fontSize: 14.sp),
-                overflow: TextOverflow.ellipsis,
-              ),
-              SizedBox(width: 2.w),
-              Expanded(
-                child: Text(
-                  '${log['location_description'] ?? 'N/A'}',
-                  style: TextStyle(fontSize: 14.sp),
-                  overflow: TextOverflow.ellipsis,
+          ElevatedButton.icon(
+            onPressed: () async {
+              showDialog(
+                context: context,
+                barrierDismissible: false,
+                builder: (context) => AlertDialog(
+                  content: Row(
+                    children: [
+                      CircularProgressIndicator(),
+                      SizedBox(width: 20),
+                      Text('Generating PDF...'),
+                    ],
+                  ),
                 ),
-              ),
-            ],
-          ),
-          SizedBox(height: 0.5.h),
-          Row(
-            children: [
-              Text(
-                'Clander:',
-                style: TextStyle(fontSize: 14.sp),
-                overflow: TextOverflow.ellipsis,
-              ),
-              SizedBox(width: 2.w),
-              Text(
-                '${formatDate(log['date'] ?? '')}',
-                style: TextStyle(fontSize: 14.sp),
-              ),
-            ],
-          ),
-          SizedBox(height: 0.5.h),
-          Row(
-            children: [
-              Text(
-                'Invoice #:',
-                style: TextStyle(fontSize: 14.sp),
-                overflow: TextOverflow.ellipsis,
-              ),
-              SizedBox(width: 2.w),
-              Expanded(
-                child: Text(
-                  '${log['invoicenumber']}',
-                  style: TextStyle(fontSize: 14.sp),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: 0.5.h),
-          Row(
-            children: [
-              Text(
-                'Quantity:',
-                style: TextStyle(fontSize: 14.sp),
-                overflow: TextOverflow.ellipsis,
-              ),
-              SizedBox(width: 2.w),
-              Text(
-                '${log['quantity']}',
-                style: TextStyle(fontSize: 14.sp),
-              ),
-            ],
-          ),
-          SizedBox(height: 0.5.h),
-          Row(
-            children: [
-              Text(
-                'Fuel Type:',
-                style: TextStyle(fontSize: 14.sp),
-                overflow: TextOverflow.ellipsis,
-              ),
-              SizedBox(width: 2.w),
-              Text(
-                '${log['fueltype_description']}',
-                style: TextStyle(fontSize: 14.sp),
-              ),
-            ],
-          ),
-          SizedBox(height: 0.5.h),
-          Row(
-            children: [
-              Text(
-                'Fuel Rate:',
-                style: TextStyle(fontSize: 14.sp),
-                overflow: TextOverflow.ellipsis,
-              ),
-              SizedBox(width: 2.w),
-              Text(
-                '${log['fuel_rate'] ?? 'N/A'} Rs',
-                style: TextStyle(fontSize: 14.sp),
-              ),
-            ],
-          ),
-          SizedBox(height: 0.5.h),
-          Row(
-            children: [
-              Text(
-                'Value (exludes gst):',
-                style: TextStyle(fontSize: 14.sp),
-                overflow: TextOverflow.ellipsis,
-              ),
-              SizedBox(width: 2.w),
-              Text(
-                '${log['value'] ?? 'N/A'} Rs',
-                style: TextStyle(fontSize: 14.sp),
-              ),
-            ],
-          ),
-          SizedBox(height: 0.5.h),
-          Row(
-            children: [
-              Text(
-                'GST %:',
-                style: TextStyle(fontSize: 14.sp),
-                overflow: TextOverflow.ellipsis,
-              ),
-              SizedBox(width: 2.w),
-              Text(
-                '${log['gst'] ?? 'N/A'} %',
-                style: TextStyle(fontSize: 14.sp),
-              ),
-            ],
-          ),
-          SizedBox(height: 0.5.h),
-          Row(
-            children: [
-              Text(
-                'Total Value (includes gst):',
-                style: TextStyle(fontSize: 14.sp),
-                overflow: TextOverflow.ellipsis,
-              ),
-              SizedBox(width: 2.w),
-              Text(
-                '${log['totalValue'] ?? 'N/A'} Rs',
-                style: TextStyle(fontSize: 14.sp),
-              ),
-            ],
-          ),
-          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            ElevatedButton.icon(
-              onPressed: () async {
-                try {
-                  print("Starting PDF generation...");
-                  print("Log data: ${log.toString()}");
+              );
 
-                  // Check if log data is valid
-                  if (log == null || log.isEmpty) {
-                    throw Exception("Log data is empty or null");
-                  }
+              try {
+                final pdf = await LedgerPDFGenerator.generateSingleLedgerPDF(
+                  entries,
+                  openingBalance: 0.0,
+                  fromDate: _selectedStartDate,
+                  toDate: _selectedEndDate,
+                );
 
-                  final pdf = await LedgerPDFGenerator.generateSingleLedgerPDF(
-                    log,
-                    openingBalance:
-                        0.0, // Add your actual opening balance value here
-                  );
+                final bytes = await pdf.save();
+                final directory = await getApplicationDocumentsDirectory();
+                final timestamp = DateTime.now().millisecondsSinceEpoch;
+                final filename = 'ledger_${vendor}_$timestamp.pdf';
+                final file = File('${directory.path}/$filename');
+                await file.writeAsBytes(bytes);
 
-                  print("PDF generated successfully, saving to file...");
-                  final bytes = await pdf.save();
+                Navigator.of(context).pop(); // dismiss loading dialog
 
-                  final directory = await getApplicationDocumentsDirectory();
-                  print("Directory path: ${directory.path}");
-
-                  // Create a more unique filename
-                  final timestamp = DateTime.now().millisecondsSinceEpoch;
-                  final invoiceNumber =
-                      log['invoicenumber']?.toString() ?? 'unknown';
-                  final filename = 'ledger_${invoiceNumber}_$timestamp.pdf';
-
-                  final file = File('${directory.path}/$filename');
-                  print("File path: ${file.path}");
-
-                  await file.writeAsBytes(bytes);
-                  print("File saved successfully");
-
+                showTopMessage(context, "PDF Generated Successfully");
+                final result = await OpenFile.open(file.path);
+                if (result.type != ResultType.done) {
                   showTopMessage(
                     context,
-                    "PDF Generated Successfully",
+                    isError: true,
+                    "Failed to open PDF: ${result.message}",
                   );
-
-                  // Attempt to open the file
-                  final result = await OpenFile.open(file.path);
-                  if (result.type != ResultType.done) {
-                    print("Failed to open PDF: ${result.message}");
-                    showTopMessage(
-                        context,
-                        isError: true,
-                        "Failed to open PDF: ${result.message}");
-                  }
-                } catch (e, stackTrace) {
-                  print("Error generating PDF: $e");
-                  print("Stack trace: $stackTrace");
-                  showTopMessage(
-                      context,
-                      isError: true,
-                      "Failed to generate PDF: ${e.toString()}");
                 }
-              },
-              icon: Icon(Icons.picture_as_pdf),
-              label: Text('Save PDF'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.redAccent,
-                foregroundColor: Colors.white,
-                padding: EdgeInsets.symmetric(horizontal: 2.w, vertical: 1.h),
-              ),
+              } catch (e) {
+                Navigator.of(context).pop(); // dismiss loading dialog
+                showTopMessage(
+                  context,
+                  isError: true,
+                  "Failed to generate PDF: ${e.toString()}",
+                );
+              }
+            },
+            icon: const Icon(Icons.picture_as_pdf),
+            label: const Text('Save PDF'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.redAccent,
+              foregroundColor: Colors.white,
+              padding: EdgeInsets.symmetric(horizontal: 2.w, vertical: 1.h),
             ),
-          ])
+          ),
         ],
       ),
     );

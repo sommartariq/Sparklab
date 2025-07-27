@@ -9,6 +9,8 @@ const fueltypeRoutes = require("./routes/fueltypeRoutes");
 const supplylogRoutes = require("./routes/supplylog");
 const supplyledgerRoutes = require("./routes/supplyledger");
 const assignmentRoutes = require("./routes/assignmentRoute");
+const paymentlogRoutes = require("./routes/paymentlogRoute");
+
 // connectDB();
 
 const cors = require("cors");
@@ -24,6 +26,7 @@ app.use("/api/fueltype", fueltypeRoutes);
 app.use("/api/supplylog", supplylogRoutes);
 app.use("/api/supplierledger", supplyledgerRoutes);
 app.use("/api/assignment", assignmentRoutes);
+app.use("/api/paymentlog", paymentlogRoutes);
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {

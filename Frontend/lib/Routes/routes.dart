@@ -15,6 +15,7 @@ import '../Views/Admin/vendor.dart';
 import '../Views/FuelType/assignment.dart';
 import '../Views/FuelType/fuel_type.dart';
 import '../Views/Report/ledger.dart';
+import '../Views/Report/paymentsheet.dart';
 import '../Views/Report/supply_log_invoice.dart';
 import '../Views/Report/vendor_wise_log.dart';
 import '../Views/Supplylog/supply_log.dart';
@@ -43,6 +44,7 @@ class AppRoutes {
   static const String dashboardfinance = '/dashboardfinance';
   static const String addassignments = '/addassignments';
   static const String ledger = '/ledger';
+  static const String payment = '/payment';
 }
 
 class AppPages {
@@ -67,9 +69,11 @@ class AppPages {
     ),
     GetPage(
       name: AppRoutes.paymentlog,
-      page: () => const PaymentLog(
-        supplyLogs: [],
-      ),
+      page: () => const PaymentLog(),
+    ),
+    GetPage(
+      name: AppRoutes.payment,
+      page: () => const AddPayment(),
     ),
     GetPage(name: AppRoutes.addassignments, page: () => const Assignment()),
     GetPage(

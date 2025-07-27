@@ -458,7 +458,7 @@ class _ViewSupplyLogState extends State<ViewSupplyLog> {
           ),
         );
       } else {
-        // ✅ Data loaded state
+        // Data loaded state
         return YourSupplyLogsListWidget(supplyLogs: _supplyLogs);
       }
     }

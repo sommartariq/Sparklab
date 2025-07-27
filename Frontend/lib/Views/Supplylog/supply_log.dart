@@ -88,12 +88,14 @@ class _AddSupplyLogState extends State<AddSupplyLog> {
       if (totalValue.isEmpty) missingFields.add('• Enter total value');
       if (invoicepdf == null) missingFields.add('• Upload invoice PDF file');
 
-      showTopMessage(context, errorMessage + missingFields.join('\n'), isError: true);
+      showTopMessage(context, errorMessage + missingFields.join('\n'),
+          isError: true);
       return;
     }
 
     if (double.tryParse(quantity) == null) {
-      showTopMessage(context, "Please enter a valid quantity (numbers only)", isError: true);
+      showTopMessage(context, "Please enter a valid quantity (numbers only)",
+          isError: true);
       return;
     }
 
@@ -102,7 +104,8 @@ class _AddSupplyLogState extends State<AddSupplyLog> {
     try {
       if (isEditMode) {
         final id = widget.existingLog!['id'].toString();
-        final paidAmount = widget.existingLog?['paid_amount']?.toString() ?? "0";
+        final paidAmount =
+            widget.existingLog?['paid_amount']?.toString() ?? "0";
 
         await _supplylogApi.editSupplyLog(
           id,
@@ -135,7 +138,7 @@ class _AddSupplyLogState extends State<AddSupplyLog> {
             gst,
             gstAmount,
             totalValue,
-            vehicleImage, // Optional
+            vehicleImage,
             invoicepdf,
           ),
         ]);
@@ -180,10 +183,16 @@ class _AddSupplyLogState extends State<AddSupplyLog> {
           screenTitle: isEditMode ? "Edit Supply Log" : "Add Supply Log",
           onSave: _handleSave,
           initialDate: widget.existingLog?['date']?.toString().split('T')[0],
-          initialinvoicenumber: widget.existingLog?['invoicenumber']?.toString(),
+          initialinvoicenumber:
+              widget.existingLog?['invoicenumber']?.toString(),
           initialVendorId: widget.existingLog?['vendor_id']?.toString(),
           initialLocationId: widget.existingLog?['location_id']?.toString(),
+          initialquantity: widget.existingLog?['quantity']?.toString(),
           initialFueltypeId: widget.existingLog?['fueltype_id']?.toString(),
+          initialValue: widget.existingLog?['value']?.toString(),
+          initialGst: widget.existingLog?['gst']?.toString(),
+          initialGstAmount: widget.existingLog?['gstAmount']?.toString(),
+          initialTotalValue: widget.existingLog?['totalValue']?.toString(),
           initialRate: widget.existingLog?['rate']?.toString(),
           initialVehicleImage: _vehicleImage, // Optional
           initialInvoicePdf: _invoicePDF,

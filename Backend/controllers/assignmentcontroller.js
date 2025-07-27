@@ -1,6 +1,7 @@
 const {
   assignFuelTypesToVendor,
   getFuelAssignmentsByVendor,
+  getAllFuelAssignments,
 } = require("../modals/assignmentModal");
 
 // POST: Assign fuel types to a vendor
@@ -64,7 +65,25 @@ const getFuelAssignments = async (req, res) => {
   }
 };
 
+// GET: Fetch all fuel assignments across all vendors
+const getAllFuelAssignmentsController = async (req, res) => {
+  try {
+    const assignments = await getAllFuelAssignments();
+    res.status(200).json({
+      message: "All fuel assignments fetched successfully",
+      data: assignments,
+    });
+  } catch (err) {
+    console.error("Fetch all error:", err.message);
+    res.status(500).json({
+      message: "Server error fetching all fuel assignments",
+      error: err.message,
+    });
+  }
+};
+
 module.exports = {
   assignFuelTypes,
   getFuelAssignments,
+  getAllFuelAssignmentsController,
 };

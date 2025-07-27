@@ -35,6 +35,7 @@ class AssignmentApi {
 
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body);
+      print("Assigned fuel types: ${data['data']}");
       return List<Map<String, dynamic>>.from(data['data']);
     } else {
       throw Exception("Failed to fetch assigned fuel types: ${response.body}");

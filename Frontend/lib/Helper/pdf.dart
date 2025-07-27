@@ -11,13 +11,14 @@ class PdfGeneratorService {
   static Future<void> generateAndDownloadInvoice(
       Map<String, dynamic> supplyLog) async {
     try {
-      // Request storage permission
       if (Platform.isAndroid) {
-        var status = await Permission.storage.status;
-        if (!status.isGranted) {
-          status = await Permission.storage.request();
+        if (await Permission.manageExternalStorage.isGranted) {
+          // permission granted
+        } else {
+          // Request manage all files access permission on Android 11+
+          final status = await Permission.manageExternalStorage.request();
           if (!status.isGranted) {
-            throw Exception('Storage permission denied');
+            throw Exception('Manage External Storage permission denied');
           }
         }
       }
@@ -58,7 +59,7 @@ class PdfGeneratorService {
                           ),
                         pw.SizedBox(height: 10),
                         pw.Text(
-                          'Supply Log Invoice',
+                          'Vendor Wise Invoice',
                           style: pw.TextStyle(
                             fontSize: 24,
                             fontWeight: pw.FontWeight.bold,
@@ -136,14 +137,14 @@ class PdfGeneratorService {
                     ),
                     // Data rows
                     pw.TableRow(children: [
-                      _buildTableCell('Vehicle Number'),
+                      _buildTableCell('Invocie Number'),
                       _buildTableCell(
                           supplyLog['invoicenumber']?.toString() ?? 'N/A'),
                     ]),
                     pw.TableRow(children: [
-                      _buildTableCell('Vehicle Weight'),
+                      _buildTableCell('Quantity'),
                       _buildTableCell(
-                          '${supplyLog['vehicleweight']?.toString() ?? 'N/A'} kg'),
+                          '${supplyLog['quantity']?.toString() ?? 'N/A'} kg'),
                     ]),
                     pw.TableRow(children: [
                       _buildTableCell('Fuel Type'),
@@ -159,8 +160,19 @@ class PdfGeneratorService {
                     ]),
 
                     pw.TableRow(children: [
-                      _buildTableCell('Supply Date'),
-                      _buildTableCell(_formatDate(supplyLog['date'] ?? '')),
+                      _buildTableCell('Value (exludes gst)'),
+                      _buildTableCell(_formatDate(supplyLog['value'] ?? '')),
+                    ]),
+
+                    pw.TableRow(children: [
+                      _buildTableCell('GST %'),
+                      _buildTableCell(_formatDate(supplyLog['gst'] ?? '')),
+                    ]),
+
+                    pw.TableRow(children: [
+                      _buildTableCell('Total Value (includes gst)'),
+                      _buildTableCell(
+                          _formatDate(supplyLog['totalValue'] ?? '')),
                     ]),
                   ],
                 ),

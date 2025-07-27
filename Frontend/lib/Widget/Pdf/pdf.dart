@@ -1,17 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:responsive_sizer/responsive_sizer.dart';
 import '../../Helper/pdf.dart';
+import '../../Helper/showTopSnackBar.dart';
 
 class Pdf extends StatelessWidget {
   final Map<String, dynamic> log; // ✅ Add this
 
-  const Pdf({Key? key, required this.log}) : super(key: key); // ✅ Require log in constructor
+  const Pdf({Key? key, required this.log})
+      : super(key: key); // ✅ Require log in constructor
 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: () async {
-        await downloadInvoicePdf(context, log); // ✅ Now passing both required args
+        await downloadInvoicePdf(
+            context, log); // ✅ Now passing both required args
       },
       child: Container(
         padding: EdgeInsets.all(2.w),
@@ -29,7 +32,8 @@ class Pdf extends StatelessWidget {
     );
   }
 
-  Future<void> downloadInvoicePdf(BuildContext context, Map<String, dynamic> log) async {
+  Future<void> downloadInvoicePdf(
+      BuildContext context, Map<String, dynamic> log) async {
     try {
       showDialog(
         context: context,
@@ -51,12 +55,7 @@ class Pdf extends StatelessWidget {
 
       Navigator.of(context).pop();
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Invoice PDF downloaded successfully!'),
-          backgroundColor: Colors.green,
-        ),
-      );
+      showTopMessage(context, "Invoice PDF downloaded successfully!");
     } catch (e) {
       Navigator.of(context).pop();
 

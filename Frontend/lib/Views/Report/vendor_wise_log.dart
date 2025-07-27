@@ -1,16 +1,11 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:open_file/open_file.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:responsive_sizer/responsive_sizer.dart';
 
 import '../../Api/supplylog.dart';
-import '../../Helper/generatepdf.dart';
-import '../../Helper/showTopSnackBar.dart';
 import '../../Widget/Bar/appbar.dart';
 import '../../Widget/Drawer/custom_drawer.dart';
+import '../../Widget/Pdf/pdf.dart';
 
 class VendorWiseLog extends StatefulWidget {
   const VendorWiseLog({Key? key}) : super(key: key);
@@ -31,13 +26,13 @@ class _VendorWiseLogState extends State<VendorWiseLog> {
   String _error = '';
 
   // Filter variables
-  String _selectedVendor = 'All';
+  String _selectedVendor = 'Select Vendor';
   String _selectedLocation = 'All';
   DateTime? _selectedStartDate;
   DateTime? _selectedEndDate;
 
   // Lists for filter dropdowns
-  List<String> _vendors = ['All'];
+  List<String> _vendors = ['Select Vendor'];
   List<String> _locations = ['All'];
 
   @override
@@ -73,7 +68,7 @@ class _VendorWiseLogState extends State<VendorWiseLog> {
   }
 
   void _extractFilterOptions() {
-    Set<String> vendorSet = {'All'};
+    Set<String> vendorSet = {'Select Vendor'};
     Set<String> locationSet = {'All'};
 
     for (var log in _allSupplyLogs) {
@@ -96,7 +91,7 @@ class _VendorWiseLogState extends State<VendorWiseLog> {
   void _applyFilters() {
     List<Map<String, dynamic>> filtered = _allSupplyLogs.where((log) {
       // Vendor filter
-      if (_selectedVendor != 'All' &&
+      if (_selectedVendor != 'Select Vendor' &&
           log['vendor_description'] != _selectedVendor) {
         return false;
       }
@@ -143,7 +138,7 @@ class _VendorWiseLogState extends State<VendorWiseLog> {
 
   void _resetFilters() {
     setState(() {
-      _selectedVendor = 'All';
+      _selectedVendor = 'Select Vendor';
       _selectedLocation = 'All';
       _selectedStartDate = null;
       _selectedEndDate = null;
@@ -253,42 +248,42 @@ class _VendorWiseLogState extends State<VendorWiseLog> {
 
           SizedBox(height: 2.h),
 
-          // Location Filter
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Location:',
-                  style:
-                      TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w500)),
-              SizedBox(height: 1.h),
-              Container(
-                width: double.infinity,
-                padding: EdgeInsets.symmetric(horizontal: 3.w),
-                decoration: BoxDecoration(
-                  border: Border.all(color: Colors.grey.shade300),
-                  borderRadius: BorderRadius.circular(2.w),
-                ),
-                child: DropdownButton<String>(
-                  value: _selectedLocation,
-                  isExpanded: true,
-                  underline: const SizedBox(),
-                  onChanged: (value) {
-                    setState(() {
-                      _selectedLocation = value!;
-                    });
-                    _applyFilters();
-                  },
-                  items: _locations
-                      .map((location) => DropdownMenuItem(
-                            value: location,
-                            child: Text(location,
-                                style: TextStyle(fontSize: 14.sp)),
-                          ))
-                      .toList(),
-                ),
-              ),
-            ],
-          ),
+          // // Location Filter
+          // Column(
+          //   crossAxisAlignment: CrossAxisAlignment.start,
+          //   children: [
+          //     Text('Location:',
+          //         style:
+          //             TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w500)),
+          //     SizedBox(height: 1.h),
+          //     Container(
+          //       width: double.infinity,
+          //       padding: EdgeInsets.symmetric(horizontal: 3.w),
+          //       decoration: BoxDecoration(
+          //         border: Border.all(color: Colors.grey.shade300),
+          //         borderRadius: BorderRadius.circular(2.w),
+          //       ),
+          //       child: DropdownButton<String>(
+          //         value: _selectedLocation,
+          //         isExpanded: true,
+          //         underline: const SizedBox(),
+          //         onChanged: (value) {
+          //           setState(() {
+          //             _selectedLocation = value!;
+          //           });
+          //           _applyFilters();
+          //         },
+          //         items: _locations
+          //             .map((location) => DropdownMenuItem(
+          //                   value: location,
+          //                   child: Text(location,
+          //                       style: TextStyle(fontSize: 14.sp)),
+          //                 ))
+          //             .toList(),
+          //       ),
+          //     ),
+          //   ],
+          // ),
 
           SizedBox(height: 2.h),
 
@@ -414,7 +409,7 @@ class _VendorWiseLogState extends State<VendorWiseLog> {
           Row(
             children: [
               Text(
-                'Clander:',
+                'Date:',
                 style: TextStyle(fontSize: 14.sp),
                 overflow: TextOverflow.ellipsis,
               ),
@@ -533,6 +528,45 @@ class _VendorWiseLogState extends State<VendorWiseLog> {
               ),
             ],
           ),
+          SizedBox(height: 0.5.h),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // PDF Download Icon
+              GestureDetector(
+                onTap: () => Pdf(
+                  log: log,
+                ).downloadInvoicePdf(context, log),
+                child: Container(
+                  padding: EdgeInsets.all(2.w),
+                  decoration: BoxDecoration(
+                    color: Colors.red.shade50,
+                    borderRadius: BorderRadius.circular(2.w),
+                    border: Border.all(color: Colors.red.shade200),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.picture_as_pdf,
+                        color: Colors.red.shade600,
+                        size: 5.w,
+                      ),
+                      SizedBox(width: 1.w),
+                      Text(
+                        'PDF',
+                        style: TextStyle(
+                          color: Colors.red.shade600,
+                          fontSize: 10.sp,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     );
@@ -585,7 +619,7 @@ class _VendorWiseLogState extends State<VendorWiseLog> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          'Supply Logs (${_filteredSupplyLogs.length})',
+                          'Vendor Wise Logs (${_filteredSupplyLogs.length})',
                           style: TextStyle(
                             fontSize: 16.sp,
                             fontWeight: FontWeight.bold,
