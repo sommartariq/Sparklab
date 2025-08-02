@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import 'dart:io';
 
 import '../../Api/supplierledger.dart';
@@ -16,6 +17,8 @@ class AddSupplyLog extends StatefulWidget {
 }
 
 class _AddSupplyLogState extends State<AddSupplyLog> {
+  final GlobalKey<SupplyLogSheetState> _supplylogsheetkey =
+      GlobalKey<SupplyLogSheetState>();
   final SupplylogApi _supplylogApi = SupplylogApi();
   final ledgerApi _supplierLedgerApi = ledgerApi();
   bool get isEditMode => widget.existingLog != null;
@@ -167,7 +170,16 @@ class _AddSupplyLogState extends State<AddSupplyLog> {
         isEditMode
             ? "Supply log updated successfully!"
             : "Supply log created successfully!",
-      ).then((_) => Navigator.of(context).pop());
+      ).then((_) {
+        if (!isEditMode) {
+          _supplylogsheetkey.currentState?.resetForm();
+          setState(() {
+            _vehicleImage = null;
+            _invoicePDF = null;
+          });
+          Get.offNamed('/supplylog');
+        }
+      });
     } catch (e) {
       showTopMessage(context, "Error: ${e.toString()}", isError: true);
     } finally {
@@ -180,6 +192,7 @@ class _AddSupplyLogState extends State<AddSupplyLog> {
     return Stack(
       children: [
         SupplyLogSheet(
+          key: _supplylogsheetkey,
           screenTitle: isEditMode ? "Edit Supply Log" : "Add Supply Log",
           onSave: _handleSave,
           initialDate: widget.existingLog?['date']?.toString().split('T')[0],

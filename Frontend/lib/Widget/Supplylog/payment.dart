@@ -6,8 +6,10 @@ import 'package:mse_02/Widget/Supplylog/date_fields.dart';
 import 'package:mse_02/Widget/Supplylog/image_picker.dart';
 import 'package:mse_02/Widget/Supplylog/text_fields.dart';
 import 'package:responsive_sizer/responsive_sizer.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../Api/WhatsAppSupport.dart';
+import '../../Api/location.dart';
 import '../../Api/vendor.dart';
 import '../Bar/appbar.dart';
 import '../Drawer/custom_drawer.dart';
@@ -32,7 +34,7 @@ class PaymentSheet extends StatefulWidget {
   final String? initialDate;
 
   PaymentSheet({
-    super.key,
+    Key? key,
     required this.screenTitle,
     required this.onSave,
     required this.initialDate,
@@ -41,13 +43,13 @@ class PaymentSheet extends StatefulWidget {
     required this.initialchequeamount,
     required this.initialChequeImage,
     required this.initialChequePdf,
-  });
+  }) : super(key: key);
 
   @override
-  State<PaymentSheet> createState() => _PaymentSheetState();
+  State<PaymentSheet> createState() => PaymentSheetState();
 }
 
-class _PaymentSheetState extends State<PaymentSheet> {
+class PaymentSheetState extends State<PaymentSheet> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
   final TextEditingController _dateController = TextEditingController();
@@ -58,16 +60,31 @@ class _PaymentSheetState extends State<PaymentSheet> {
   File? _chequePdf;
 
   final VendorApiService _vendorApiService = VendorApiService();
+  final LoactionApiService _locationApiService = LoactionApiService();
+
+  List<Map<String, dynamic>> _locations = [];
   String? _selectedLocationDescription;
 
   List<Map<String, dynamic>> _vendors = [];
   int? _selectedVendorId;
   bool _isLoadingVendors = false;
   String? _vendorError;
+  String? _selectedLocationId;
 
   String _formatNumber(double number) {
     final formatter = NumberFormat('#,##,##0.00', 'en_IN');
     return formatter.format(number);
+  }
+
+  void resetForm() {
+    setState(() {
+      _dateController.clear();
+      _chequenoController.clear();
+      _chequeAmountController.clear();
+      _selectedVendorId = null;
+      _chequeImage = null;
+      _chequePdf = null;
+    });
   }
 
   @override
@@ -86,6 +103,7 @@ class _PaymentSheetState extends State<PaymentSheet> {
     _chequePdf = widget.initialChequePdf;
 
     _loadVendors();
+    _loadUserLocation();
   }
 
   Future<void> _loadVendors() async {
@@ -108,6 +126,37 @@ class _PaymentSheetState extends State<PaymentSheet> {
         _vendorError = 'Failed to load vendors: ${e.toString()}';
         _isLoadingVendors = false;
       });
+    }
+  }
+
+  Future<void> _loadUserLocation() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final locationId = prefs.getString('locationId');
+      print('Retrieved location_id: $locationId');
+
+      final allLocations = await _locationApiService.fetchLocations();
+
+      final matchedLocation = allLocations.firstWhere(
+        (loc) => loc['id'].toString() == locationId,
+        orElse: () => {},
+      );
+
+      setState(() {
+        // Only set location if not already set from initial values
+        if (_selectedLocationId == null || _selectedLocationId!.isEmpty) {
+          _selectedLocationId = locationId;
+        }
+        _locations = allLocations;
+        _selectedLocationDescription =
+            matchedLocation['description'] ?? 'Unknown';
+      });
+
+      if (locationId == null || locationId.isEmpty) {
+        print('Warning: No location_id found in SharedPreferences');
+      }
+    } catch (e) {
+      print('Error loading user location: $e');
     }
   }
 
@@ -227,9 +276,26 @@ class _PaymentSheetState extends State<PaymentSheet> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // Location Header (Fixed)
+            Container(
+              height: 6.h,
+              decoration: BoxDecoration(
+                color: Colors.red.shade100,
+                borderRadius: BorderRadius.circular(2.w),
+              ),
+              alignment: Alignment.center,
+              child: Text(
+                '$_selectedLocationDescription',
+                style: TextStyle(
+                  fontSize: 20.sp,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.red,
+                ),
+              ),
+            ),
             SizedBox(height: 2.h),
 
-            // ✅ WhatsApp Help Button (Fixed)
+            // WhatsApp Help Button (Fixed)
             Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
@@ -274,7 +340,7 @@ class _PaymentSheetState extends State<PaymentSheet> {
                       controller: _dateController,
                     ),
                     SizedBox(height: 2.h),
-                    Text("cheque Number",
+                    Text("Cheque Number",
                         style: TextStyle(
                             fontWeight: FontWeight.bold, fontSize: 18.sp)),
                     SimpleTextField(

@@ -19,7 +19,7 @@ const createPaymentLog = async (req, res) => {
       vendor_id,
       chequeamount,
       chequeImage,
-      chequePdf
+      chequePdf || null
     );
 
     res.status(201).json({

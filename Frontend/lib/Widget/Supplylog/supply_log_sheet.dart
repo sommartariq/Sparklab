@@ -49,7 +49,7 @@ class SupplyLogSheet extends StatefulWidget {
   final String? initialRate;
 
   SupplyLogSheet({
-    super.key,
+    Key? key,
     required this.screenTitle,
     required this.onSave,
     this.initialDate,
@@ -65,13 +65,13 @@ class SupplyLogSheet extends StatefulWidget {
     this.initialGst,
     this.initialGstAmount,
     this.initialTotalValue,
-  });
+  }) : super(key: key);
 
   @override
-  State<SupplyLogSheet> createState() => _SupplyLogSheetState();
+  State<SupplyLogSheet> createState() => SupplyLogSheetState();
 }
 
-class _SupplyLogSheetState extends State<SupplyLogSheet> {
+class SupplyLogSheetState extends State<SupplyLogSheet> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
   final TextEditingController _dateController = TextEditingController();
@@ -107,6 +107,19 @@ class _SupplyLogSheetState extends State<SupplyLogSheet> {
   String _formatNumber(double number) {
     final formatter = NumberFormat('#,##,##0.00', 'en_IN');
     return formatter.format(number);
+  }
+
+  void resetForm(){
+    _dateController.clear();
+    _invoicenoController.clear();
+    _quantityController.clear();
+    _rateController.clear();
+    _valueController.clear();
+    _gstController.clear();
+    _gstAmountController.clear();
+    _totalValueController.clear();
+    _vehicleImage = null;
+    _invoicePdf = null;
   }
 
   void _updateValue() {

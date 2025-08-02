@@ -1,3 +1,5 @@
+// import 'dart:io';
+
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -7,6 +9,7 @@ import 'package:open_file/open_file.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:responsive_sizer/responsive_sizer.dart';
 
+import '../../Api/Payment.dart';
 import '../../Api/supplierledger.dart';
 import '../../Api/whatsAppsupport.dart';
 import '../../Helper/generatepdf.dart';
@@ -14,7 +17,7 @@ import '../../Widget/Bar/appbar.dart';
 import '../../Widget/Drawer/custom_drawer.dart';
 
 class Ledger extends StatefulWidget {
-  const Ledger({Key? key}) : super(key: key);
+  const Ledger({super.key});
 
   @override
   _LedgerState createState() => _LedgerState();
@@ -23,6 +26,7 @@ class Ledger extends StatefulWidget {
 class _LedgerState extends State<Ledger> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   ledgerApi ledApi = ledgerApi();
+  PaymentlogApi paymentEntries = PaymentlogApi();
 
   List<Map<String, dynamic>> _allSupplyLogs = [];
   List<Map<String, dynamic>> _filteredSupplyLogs = [];
@@ -44,7 +48,9 @@ class _LedgerState extends State<Ledger> {
     _selectedStartDate = DateTime(now.year, 1, 1);
     _selectedEndDate = now;
 
-    _fetchSupplyLogs();
+    if (_allSupplyLogs.isEmpty) {
+      _fetchSupplyLogs();
+    }
   }
 
   Future<void> _fetchSupplyLogs() async {
@@ -63,7 +69,7 @@ class _LedgerState extends State<Ledger> {
       });
     } catch (e) {
       setState(() {
-        _error = 'Failed to load supply logs: $e';
+        _error = 'Failed to Supplier Ledger logs: $e';
         _isLoading = false;
       });
     }
@@ -91,26 +97,79 @@ class _LedgerState extends State<Ledger> {
       });
       return;
     }
+
+    if (_allSupplyLogs.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('No supply logs available.')),
+      );
+      return;
+    }
+
+    // Extract dates from all logs
+    List<DateTime> logDates = _allSupplyLogs
+        .map((log) {
+          try {
+            return DateTime.parse(log['date']).toLocal();
+          } catch (_) {
+            return null;
+          }
+        })
+        .whereType<DateTime>()
+        .toList();
+
+    if (logDates.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('No valid dates found in supply logs.')),
+      );
+      return;
+    }
+
+    // Get min and max log dates
+    DateTime minLogDate = logDates.reduce((a, b) => a.isBefore(b) ? a : b);
+    DateTime maxLogDate = logDates.reduce((a, b) => a.isAfter(b) ? a : b);
+
+    // Check if selected range is within available dates
+    if ((_selectedStartDate != null &&
+            _selectedStartDate!.isBefore(minLogDate)) ||
+        (_selectedEndDate != null && _selectedEndDate!.isAfter(maxLogDate))) {
+      String minDateStr =
+          "${minLogDate.day}-${minLogDate.month}-${minLogDate.year}";
+      String maxDateStr =
+          "${maxLogDate.day}-${maxLogDate.month}-${maxLogDate.year}";
+
+      showTopSnackBar(
+          context, 'Please select dates between $minDateStr and $maxDateStr.',
+          isError: true);
+      return;
+    }
+
     List<Map<String, dynamic>> filtered = _allSupplyLogs.where((log) {
-      // Vendor filter
       if (_selectedVendor != 'Select Vendor' &&
           log['vendor_description'] != _selectedVendor) {
         return false;
       }
 
-      // Date range filter
       if (_selectedStartDate != null || _selectedEndDate != null) {
         try {
-          DateTime logDate = DateTime.parse(log['date']);
-          if (_selectedStartDate != null &&
-              logDate.isBefore(_selectedStartDate!)) {
+          DateTime logDate = DateTime.parse(log['date']).toLocal();
+
+          DateTime? startDate = _selectedStartDate != null
+              ? DateTime(_selectedStartDate!.year, _selectedStartDate!.month,
+                  _selectedStartDate!.day, 0, 0, 0)
+              : null;
+
+          DateTime? endDate = _selectedEndDate != null
+              ? DateTime(_selectedEndDate!.year, _selectedEndDate!.month,
+                  _selectedEndDate!.day, 23, 59, 59)
+              : null;
+
+          if (startDate != null && logDate.isBefore(startDate)) {
             return false;
           }
-          if (_selectedEndDate != null && logDate.isAfter(_selectedEndDate!)) {
+          if (endDate != null && logDate.isAfter(endDate)) {
             return false;
           }
-        } catch (e) {
-          // If parsing fails, skip the log
+        } catch (_) {
           return false;
         }
       }
@@ -121,6 +180,52 @@ class _LedgerState extends State<Ledger> {
     setState(() {
       _filteredSupplyLogs = filtered;
     });
+
+    if (_filteredSupplyLogs.isEmpty) {
+      showTopSnackBar(context, 'No logs found for selected filters.');
+    }
+  }
+
+  void showTopSnackBar(BuildContext context, String message,
+      {bool isError = true}) {
+    final overlay = Overlay.of(context);
+    final overlayEntry = OverlayEntry(
+      builder: (context) => Positioned(
+        top: MediaQuery.of(context).viewPadding.top + 10,
+        left: 16,
+        right: 16,
+        child: Material(
+          elevation: 10,
+          borderRadius: BorderRadius.circular(12),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            decoration: BoxDecoration(
+              color: isError ? Colors.redAccent : Colors.orangeAccent,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  isError ? Icons.error_outline : Icons.warning_amber,
+                  color: Colors.white,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    message,
+                    style: const TextStyle(color: Colors.white),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    overlay.insert(overlayEntry);
+    Future.delayed(const Duration(seconds: 3))
+        .then((_) => overlayEntry.remove());
   }
 
   String formatDate(String isoDate) {
@@ -157,7 +262,7 @@ class _LedgerState extends State<Ledger> {
           _selectedEndDate = picked;
         }
       });
-      _applyFilters();
+      _applyFilters(); // <-- Call this outside setState
     }
   }
 
@@ -328,11 +433,20 @@ class _LedgerState extends State<Ledger> {
               );
 
               try {
+                final allPayments = await paymentEntries.fetchPaymentLog();
+
+                final vendorPayments = allPayments.where((p) {
+                  return p['vendor'] == vendor;
+                }).toList();
+
+                print('Supply rows: ${entries.length}');
+                print('Payment rows: ${vendorPayments.length}');
                 final pdf = await LedgerPDFGenerator.generateSingleLedgerPDF(
                   entries,
                   openingBalance: 0.0,
                   fromDate: _selectedStartDate,
                   toDate: _selectedEndDate,
+                  payments: vendorPayments,
                 );
 
                 final bytes = await pdf.save();

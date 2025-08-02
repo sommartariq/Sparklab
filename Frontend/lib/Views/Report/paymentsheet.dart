@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import 'dart:io';
 
 import '../../Api/Payment.dart';
@@ -14,6 +15,9 @@ class AddPayment extends StatefulWidget {
 }
 
 class _AddPaymentState extends State<AddPayment> {
+  final GlobalKey<PaymentSheetState> _paymentSheetKey =
+      GlobalKey<PaymentSheetState>();
+
   final PaymentlogApi _paymentlogApi = PaymentlogApi();
   bool get isEditMode => widget.existingLog != null;
   bool _isLoading = false;
@@ -53,7 +57,7 @@ class _AddPaymentState extends State<AddPayment> {
         chequeno.isEmpty ||
         vendor.isEmpty ||
         chequeamount.isEmpty ||
-        chequePdf == null) {
+        chequeImage == null) {
       String errorMessage = 'Please complete the following:\n';
       List<String> missingFields = [];
 
@@ -61,7 +65,7 @@ class _AddPaymentState extends State<AddPayment> {
       if (chequeno.isEmpty) missingFields.add('• Enter cheque number');
       if (vendor.isEmpty) missingFields.add('• Select vendor_id');
       if (chequeamount.isEmpty) missingFields.add('• Enter cheque amount');
-      if (chequePdf == null) missingFields.add('• Upload cheque PDF');
+      if (chequeImage == null) missingFields.add('• Upload cheque Image');
 
       showTopMessage(context, errorMessage + missingFields.join('\n'),
           isError: true);
@@ -101,7 +105,16 @@ class _AddPaymentState extends State<AddPayment> {
         isEditMode
             ? "Payment log updated successfully!"
             : "Payment log created successfully!",
-      ).then((_) => Navigator.of(context).pop());
+      ).then((_) {
+        if (!isEditMode) {
+          _paymentSheetKey.currentState?.resetForm();
+          setState(() {
+            _chequeImage = null;
+            _chequePdf = null;
+          });
+        }
+        Get.offNamed('/payment');
+      });
     } catch (e) {
       showTopMessage(context, "Error: ${e.toString()}", isError: true);
     } finally {
@@ -114,6 +127,7 @@ class _AddPaymentState extends State<AddPayment> {
     return Stack(
       children: [
         PaymentSheet(
+          key: _paymentSheetKey,
           screenTitle: isEditMode ? "Edit Supply Log" : "Add Supply Log",
           onSave: _handleSave,
           initialDate: widget.existingLog?['date']?.toString().split('T')[0],
