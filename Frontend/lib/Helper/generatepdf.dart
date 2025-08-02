@@ -16,6 +16,24 @@ class LedgerPDFGenerator {
       final formatter = DateFormat('dd/MM/yyyy');
       dateRangeText =
           'From: ${formatter.format(fromDate)}   To: ${formatter.format(toDate)}';
+
+      // Filter supply entries
+      supplyEntries = supplyEntries.where((entry) {
+        final entryDate = DateTime.tryParse(entry['date'] ?? '');
+        return entryDate != null &&
+            (entryDate.isAtSameMomentAs(fromDate) ||
+                entryDate.isAtSameMomentAs(toDate) ||
+                (entryDate.isAfter(fromDate) && entryDate.isBefore(toDate)));
+      }).toList();
+
+      // Filter payments
+      payments = payments.where((entry) {
+        final entryDate = DateTime.tryParse(entry['date'] ?? '');
+        return entryDate != null &&
+            (entryDate.isAtSameMomentAs(fromDate) ||
+                entryDate.isAtSameMomentAs(toDate) ||
+                (entryDate.isAfter(fromDate) && entryDate.isBefore(toDate)));
+      }).toList();
     }
 
     final pdf = pw.Document();
@@ -237,15 +255,12 @@ class LedgerPDFGenerator {
   static pw.Widget _buildTableCell(String text, {bool isHeader = false}) {
     return pw.Container(
       padding: const pw.EdgeInsets.all(4),
-      decoration: pw.BoxDecoration(
-        border: pw.Border.all(color: PdfColors.black), // <- this helps debug
-      ),
       child: pw.Text(
         text,
         style: pw.TextStyle(
           fontSize: isHeader ? 12 : 11,
           fontWeight: isHeader ? pw.FontWeight.bold : pw.FontWeight.normal,
-          color: PdfColors.black, // make sure text is visible
+          color: PdfColors.black,
         ),
         textAlign: pw.TextAlign.center,
       ),
@@ -278,114 +293,5 @@ class LedgerPDFGenerator {
     } catch (_) {
       return isoDate;
     }
-  }
-
-  // Method to generate ledger for multiple entries (e.g., for a whole month)
-  static Future<pw.Document> generateMonthlyLedgerPDF(
-      List<Map<String, dynamic>> entries,
-      String vendorDescription,
-      String locationDescription,
-      String month,
-      {double openingBalance = 0.0}) async {
-    final pdf = pw.Document();
-
-    // Load logo image from assets as Uint8List
-    final Uint8List logoBytes = await rootBundle
-        .load('assets/logo/mills.png')
-        .then((data) => data.buffer.asUint8List());
-    final pw.ImageProvider logoImage = pw.MemoryImage(logoBytes);
-
-    pdf.addPage(
-      pw.Page(
-        pageFormat: PdfPageFormat.a4.landscape,
-        build: (pw.Context context) {
-          return pw.Padding(
-            padding: const pw.EdgeInsets.all(20),
-            child: pw.Column(
-              crossAxisAlignment: pw.CrossAxisAlignment.start,
-              children: [
-                // Header with logo
-                pw.Row(
-                  crossAxisAlignment: pw.CrossAxisAlignment.start,
-                  children: [
-                    pw.Container(
-                      height: 60,
-                      width: 120,
-                      child: pw.Image(logoImage),
-                    ),
-                    pw.Spacer(),
-                    pw.Text(
-                      'Monthly Supply Ledger',
-                      style: pw.TextStyle(
-                        fontSize: 24,
-                        fontWeight: pw.FontWeight.bold,
-                      ),
-                    ),
-                  ],
-                ),
-
-                pw.SizedBox(height: 30),
-
-                // Vendor Description
-                pw.Text(
-                  'Vendor: $vendorDescription',
-                  style: pw.TextStyle(
-                    fontSize: 16,
-                    fontWeight: pw.FontWeight.bold,
-                  ),
-                ),
-
-                pw.SizedBox(height: 10),
-
-                // Month of the ledger
-                pw.Text(
-                  'Month: $month',
-                  style: pw.TextStyle(
-                    fontSize: 14,
-                    fontWeight: pw.FontWeight.bold,
-                  ),
-                ),
-
-                pw.SizedBox(height: 10),
-
-                // Location
-                pw.Text(
-                  'Location: $locationDescription',
-                  style: pw.TextStyle(
-                    fontSize: 14,
-                    fontWeight: pw.FontWeight.bold,
-                  ),
-                ),
-
-                pw.SizedBox(height: 20),
-
-                // Opening Balance
-                pw.Container(
-                  padding: const pw.EdgeInsets.all(8),
-                  decoration: pw.BoxDecoration(
-                    border: pw.Border.all(color: PdfColors.grey),
-                    color: PdfColors.grey100,
-                  ),
-                  child: pw.Text(
-                    'Opening Balance: Rs ${_formatNumber(openingBalance)}',
-                    style: pw.TextStyle(
-                      fontSize: 14,
-                      fontWeight: pw.FontWeight.bold,
-                    ),
-                  ),
-                ),
-
-                pw.SizedBox(height: 20),
-
-                // Ledger Table
-                _buildLedgerTable(entries, openingBalance),
-              ],
-            ),
-          );
-        },
-      ),
-    );
-
-    return pdf;
   }
 }
