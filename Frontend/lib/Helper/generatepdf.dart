@@ -17,28 +17,16 @@ class LedgerPDFGenerator {
       dateRangeText =
           'From: ${formatter.format(fromDate)}   To: ${formatter.format(toDate)}';
 
-      // Filter supply entries
-      supplyEntries = supplyEntries.where((entry) {
-        final entryDate = DateTime.tryParse(entry['date'] ?? '');
-        return entryDate != null &&
-            (entryDate.isAtSameMomentAs(fromDate) ||
-                entryDate.isAtSameMomentAs(toDate) ||
-                (entryDate.isAfter(fromDate) && entryDate.isBefore(toDate)));
-      }).toList();
-
-      // Filter payments
-      payments = payments.where((entry) {
-        final entryDate = DateTime.tryParse(entry['date'] ?? '');
-        return entryDate != null &&
-            (entryDate.isAtSameMomentAs(fromDate) ||
-                entryDate.isAtSameMomentAs(toDate) ||
-                (entryDate.isAfter(fromDate) && entryDate.isBefore(toDate)));
-      }).toList();
+      // Note: Date filtering is already done in the main Ledger class,
+      // so we don't need to filter again here. Just use the data as-is.
     }
 
     final pdf = pw.Document();
     if (supplyEntries.isEmpty && payments.isEmpty) {
-      pdf.addPage(pw.Page(build: (_) => pw.Center(child: pw.Text('No data'))));
+      pdf.addPage(pw.Page(
+          build: (_) => pw.Center(
+              child:
+                  pw.Text('No data available for the selected date range'))));
       return pdf;
     }
 
@@ -52,10 +40,13 @@ class LedgerPDFGenerator {
           .load('assets/logo/mills.png')
           .then((d) => d.buffer.asUint8List());
     } catch (e) {
-      // ignore
+      // Logo not found, continue without logo
+      print('Logo not found: $e');
     }
+
     final table =
         _buildLedgerTable(supplyEntries, openingBalance, payments: payments);
+
     pdf.addPage(
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4.landscape,
@@ -84,10 +75,11 @@ class LedgerPDFGenerator {
               style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold),
             ),
           pw.SizedBox(height: 10),
-          pw.Text(
-            'Location: $locationDesc',
-            style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold),
-          ),
+          if (locationDesc.isNotEmpty)
+            pw.Text(
+              'Location: $locationDesc',
+              style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold),
+            ),
           pw.SizedBox(height: 20),
           pw.Row(
             mainAxisAlignment: pw.MainAxisAlignment.end,
@@ -121,12 +113,12 @@ class LedgerPDFGenerator {
     List<Map<String, dynamic>> payments = const [],
   }) {
     double runningBalance = openingBalance;
-    // Combine entries
     final allEntries = [
       ...entries.map((e) => {...e, 'entry_type': 'supply'}),
       ...payments.map((p) => {...p, 'entry_type': 'payment'}),
     ];
 
+    // Sort by date
     allEntries.sort((a, b) {
       final dateA = DateTime.tryParse(a['date'] ?? '') ?? DateTime(2000);
       final dateB = DateTime.tryParse(b['date'] ?? '') ?? DateTime(2000);
@@ -199,7 +191,7 @@ class LedgerPDFGenerator {
 
         rows.add(pw.TableRow(children: [
           _buildTableCell(_formatDate(entry['date'] ?? '')),
-          _buildTableCell('Cheque No: ${entry['chequeno'] ?? ''}'),
+          _buildTableCell('Payment - Cheque No: ${entry['chequeno'] ?? 'N/A'}'),
           _buildTableCell(''),
           _buildTableCell(''),
           _buildTableCell(''),
@@ -207,13 +199,14 @@ class LedgerPDFGenerator {
           _buildTableCell(''),
           _buildTableCell(''),
           _buildTableCell(''),
-          _buildTableCell(''), // Debit
-          _buildTableCell(_formatNumber(creditAmount)), // Credit
-          _buildTableCell(_formatNumber(runningBalance)), // Balance
+          _buildTableCell(''),
+          _buildTableCell(_formatNumber(creditAmount)),
+          _buildTableCell(_formatNumber(runningBalance)),
         ]));
       }
     }
 
+    // Add total row
     rows.add(pw.TableRow(
       decoration: const pw.BoxDecoration(color: PdfColors.grey200),
       children: [
@@ -235,18 +228,18 @@ class LedgerPDFGenerator {
     return pw.Table(
       border: pw.TableBorder.all(color: PdfColors.black, width: 1),
       columnWidths: {
-        0: const pw.FixedColumnWidth(60),
-        1: const pw.FixedColumnWidth(80),
-        2: const pw.FixedColumnWidth(70),
-        3: const pw.FixedColumnWidth(50),
-        4: const pw.FixedColumnWidth(60),
-        5: const pw.FixedColumnWidth(45),
-        6: const pw.FixedColumnWidth(60),
-        7: const pw.FixedColumnWidth(35),
-        8: const pw.FixedColumnWidth(60),
-        9: const pw.FixedColumnWidth(60),
-        10: const pw.FixedColumnWidth(60),
-        11: const pw.FixedColumnWidth(60),
+        0: const pw.FixedColumnWidth(60), // Date
+        1: const pw.FixedColumnWidth(80), // Supply Location
+        2: const pw.FixedColumnWidth(70), // Invoice Number
+        3: const pw.FixedColumnWidth(50), // Quantity
+        4: const pw.FixedColumnWidth(60), // Fuel Type
+        5: const pw.FixedColumnWidth(45), // Rate
+        6: const pw.FixedColumnWidth(60), // Value Excl GST
+        7: const pw.FixedColumnWidth(35), // GST%
+        8: const pw.FixedColumnWidth(60), // GST Amount
+        9: const pw.FixedColumnWidth(60), // Debit Amount
+        10: const pw.FixedColumnWidth(60), // Credit Amount
+        11: const pw.FixedColumnWidth(60), // Balance
       },
       children: rows,
     );
@@ -268,9 +261,9 @@ class LedgerPDFGenerator {
   }
 
   static String _formatNumber(double value) {
-    // Format number with commas and no decimal places
-    final formatter = NumberFormat('#,###');
-    return formatter.format(value.round());
+    if (value == 0) return '0';
+    final formatter = NumberFormat('#,###.##');
+    return formatter.format(value);
   }
 
   static double _toDouble(dynamic value) {
@@ -278,11 +271,9 @@ class LedgerPDFGenerator {
     if (value is double) return value;
     if (value is int) return value.toDouble();
     if (value is String) {
-      // Remove any currency symbols, commas, or extra spaces
       String cleanValue = value.toString().replaceAll(RegExp(r'[^\d.-]'), '');
       return double.tryParse(cleanValue) ?? 0.0;
     }
-    // Try to convert any other type to string first, then to double
     return double.tryParse(value.toString()) ?? 0.0;
   }
 
@@ -290,7 +281,7 @@ class LedgerPDFGenerator {
     try {
       final DateTime parsedDate = DateTime.parse(isoDate);
       return DateFormat('dd/MM/yy').format(parsedDate);
-    } catch (_) {
+    } catch (e) {
       return isoDate;
     }
   }

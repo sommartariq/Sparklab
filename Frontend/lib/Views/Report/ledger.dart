@@ -102,20 +102,27 @@ class _LedgerState extends State<Ledger> {
         try {
           DateTime logDate = DateTime.parse(log['date']).toLocal();
 
-          DateTime? startDate = _selectedStartDate != null
+          // Convert log date to date only (without time) for comparison
+          DateTime logDateOnly =
+              DateTime(logDate.year, logDate.month, logDate.day);
+
+          DateTime? startDateOnly = _selectedStartDate != null
               ? DateTime(_selectedStartDate!.year, _selectedStartDate!.month,
-                  _selectedStartDate!.day, 0, 0, 0)
+                  _selectedStartDate!.day)
               : null;
 
-          DateTime? endDate = _selectedEndDate != null
+          DateTime? endDateOnly = _selectedEndDate != null
               ? DateTime(_selectedEndDate!.year, _selectedEndDate!.month,
-                  _selectedEndDate!.day, 23, 59, 59)
+                  _selectedEndDate!.day)
               : null;
 
-          if (startDate != null && logDate.isBefore(startDate)) {
+          // Check if log date is before start date
+          if (startDateOnly != null && logDateOnly.isBefore(startDateOnly)) {
             return false;
           }
-          if (endDate != null && logDate.isAfter(endDate)) {
+
+          // Check if log date is after end date
+          if (endDateOnly != null && logDateOnly.isAfter(endDateOnly)) {
             return false;
           }
         } catch (_) {

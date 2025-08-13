@@ -154,12 +154,12 @@ class CustomDrawer extends StatelessWidget {
                             title: Text('Define Fuel Type'),
                             onTap: () => Get.toNamed(AppRoutes.fueltype),
                           ),
-                        // if (isAllowed('Assign Fuel Type'))
-                        //   ListTile(
-                        //     leading: Icon(Icons.assignment_add),
-                        //     title: Text('Vendor Wise Fuel Type'),
-                        //     onTap: () => Get.toNamed(AppRoutes.addassignments),
-                        //   ),
+                        if (isAllowed('Assign Fuel Type'))
+                          ListTile(
+                            leading: Icon(Icons.assignment_add),
+                            title: Text('Vendor Wise Fuel Type'),
+                            onTap: () => Get.toNamed(AppRoutes.addassignments),
+                          ),
                       ],
                     ),
 

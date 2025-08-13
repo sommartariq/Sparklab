@@ -128,7 +128,7 @@ class _AddPaymentState extends State<AddPayment> {
       children: [
         PaymentSheet(
           key: _paymentSheetKey,
-          screenTitle: isEditMode ? "Edit Supply Log" : "Add Supply Log",
+          screenTitle: isEditMode ? "Edit Payment Log" : "Add Payment Log",
           onSave: _handleSave,
           initialDate: widget.existingLog?['date']?.toString().split('T')[0],
           initialchequeno: widget.existingLog?['chequeno']?.toString() ?? '',
