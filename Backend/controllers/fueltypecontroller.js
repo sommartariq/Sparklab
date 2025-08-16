@@ -9,13 +9,13 @@ const {
 // Create a new fuel type
 const createfueltype = async (req, res) => {
   try {
-    const { description, rate, gst, active } = req.body;
+    const { description, rate, active } = req.body;
 
     if (!description || !rate || !gst || !["Y", "N"].includes(active)) {
       return res.status(400).json({ message: "Invalid input" });
     }
 
-    const fueltype = await createFuelType(description, rate, gst, active);
+    const fueltype = await createFuelType(description, rate, active);
     res
       .status(201)
       .json({ message: "Fuel Type created successfully", data: fueltype });
@@ -53,7 +53,7 @@ const getfueltypebyid = async (req, res) => {
 // Update a fuel type by ID
 const updatefueltype = async (req, res) => {
   try {
-    const { description, rate, gst, active } = req.body;
+    const { description, rate, active } = req.body;
 
     if (!description || !rate || !gst || !["Y", "N"].includes(active)) {
       return res.status(400).json({ message: "Invalid input" });
@@ -63,7 +63,6 @@ const updatefueltype = async (req, res) => {
       req.params.id,
       description,
       rate,
-      gst,
       active
     );
     if (!success) {

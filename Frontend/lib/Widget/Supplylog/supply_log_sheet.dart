@@ -12,6 +12,7 @@ import '../../Api/WhatsAppSupport.dart';
 import '../../Api/fueltypes.dart';
 import '../../Api/location.dart';
 import '../../Api/vendor.dart';
+import '../../Api/assignment.dart';
 import '../Bar/appbar.dart';
 import '../Drawer/custom_drawer.dart';
 
@@ -89,9 +90,14 @@ class SupplyLogSheetState extends State<SupplyLogSheet> {
   final VendorApiService _vendorApiService = VendorApiService();
   final LoactionApiService _locationApiService = LoactionApiService();
   final FueltypesApiService _fuelTypeApiService = FueltypesApiService();
+  final AssignmentApi _assignmentApiService = AssignmentApi();
 
   List<Map<String, dynamic>> _locations = [];
   String? _selectedLocationDescription;
+
+  List<Map<String, dynamic>> _assignedFuelTypes = [];
+  bool _isLoadingAssignedFuelTypes = false;
+  String? _assignedFuelTypeError;
 
   List<Map<String, dynamic>> _fuelTypes = [];
   int? _selectedFuelTypeId;
@@ -109,7 +115,7 @@ class SupplyLogSheetState extends State<SupplyLogSheet> {
     return formatter.format(number);
   }
 
-  void resetForm(){
+  void resetForm() {
     _dateController.clear();
     _invoicenoController.clear();
     _quantityController.clear();
@@ -145,7 +151,11 @@ class SupplyLogSheetState extends State<SupplyLogSheet> {
     _quantityController.text = widget.initialquantity ?? '';
     _rateController.text = widget.initialRate ?? '';
     _valueController.text = widget.initialValue ?? '';
-    _gstController.text = widget.initialGst ?? '';
+    _gstController.text = (widget.initialGst != null &&
+            widget.initialGst!.isNotEmpty &&
+            double.tryParse(widget.initialGst!) != null)
+        ? widget.initialGst!
+        : '18'; // Default to 18% if initialGst is invalid
     _gstAmountController.text = widget.initialGstAmount ?? '';
     _totalValueController.text = widget.initialTotalValue ?? '';
 
@@ -255,12 +265,121 @@ class SupplyLogSheetState extends State<SupplyLogSheet> {
         _vendors = activeVendors;
         _isLoadingVendors = false;
       });
+
+      // If a vendor is pre-selected, load assigned fuel types
+      if (_selectedVendorId != null) {
+        print('Loading assigned fuel types for vendor: $_selectedVendorId');
+        _loadAssignedFuelTypes(_selectedVendorId.toString());
+      }
     } catch (e) {
       setState(() {
         _vendorError = 'Failed to load vendors: ${e.toString()}';
         _isLoadingVendors = false;
       });
     }
+  }
+
+  Future<void> _loadAssignedFuelTypes(String vendorId) async {
+    setState(() {
+      _isLoadingAssignedFuelTypes = true;
+      _assignedFuelTypeError = null;
+    });
+
+    try {
+      final assignedFuelTypes =
+          await _assignmentApiService.fetchAssignedFuelTypes(vendorId);
+      print('Assigned Fuel Types for Vendor $vendorId: $assignedFuelTypes');
+      setState(() {
+        _assignedFuelTypes = assignedFuelTypes;
+        _isLoadingAssignedFuelTypes = false;
+
+        // Filter fuel types to only include assigned ones
+        _fuelTypes = _fuelTypes.where((fuelType) {
+          return _assignedFuelTypes.any((assigned) =>
+              assigned['fueltype_id'] == fuelType['id'] ||
+              assigned['fueltype_id'].toString() == fuelType['id'].toString());
+        }).toList();
+        print('Filtered Fuel Types: $_fuelTypes');
+
+        // Reset selected fuel type if it’s no longer valid
+        if (_selectedFuelTypeId != null &&
+            !_fuelTypes.any((f) =>
+                f['id'] == _selectedFuelTypeId ||
+                f['id'].toString() == _selectedFuelTypeId.toString())) {
+          _selectedFuelTypeId = null;
+        }
+
+        // Auto-select a fuel type (prefer LPG, otherwise first available)
+        if (_fuelTypes.isNotEmpty && _selectedFuelTypeId == null) {
+          final lpgFuel = _fuelTypes.firstWhere(
+            (f) => f['description'].toString().toLowerCase().contains('lpg'),
+            orElse: () => _fuelTypes[0],
+          );
+
+          _selectedFuelTypeId = lpgFuel['id'] is int
+              ? lpgFuel['id']
+              : int.tryParse(lpgFuel['id'].toString());
+          print('Auto-selected fuel type: $_selectedFuelTypeId');
+          _onFuelTypeChanged(
+              _selectedFuelTypeId); // Trigger rate and GST update
+        } else if (_fuelTypes.isEmpty) {
+          _selectedFuelTypeId = null;
+          _rateController.text = '';
+          _gstController.text = '18';
+          print('No fuel types assigned, GST set to: ${_gstController.text}');
+        }
+      });
+    } catch (e) {
+      setState(() {
+        _assignedFuelTypeError =
+            'Failed to load assigned fuel types: ${e.toString()}';
+        _isLoadingAssignedFuelTypes = false;
+        _fuelTypes = [];
+        _selectedFuelTypeId = null;
+        _rateController.text = '';
+        _gstController.text = '18';
+        print('Error loading fuel types, GST set to: ${_gstController.text}');
+      });
+    }
+  }
+
+  void _onFuelTypeChanged(int? val) {
+    setState(() {
+      _selectedFuelTypeId = val;
+      print('Fuel type changed to: $val');
+
+      if (val != null) {
+        final selectedAssignment = _assignedFuelTypes.firstWhere(
+          (a) =>
+              a['fueltype_id'] == val ||
+              a['fueltype_id'].toString() == val.toString(),
+          orElse: () => {},
+        );
+        print('Selected Assignment: $selectedAssignment');
+
+        if (selectedAssignment.isNotEmpty) {
+          final rateValue = selectedAssignment['rate']?.toString() ?? '';
+          // Use assignment GST if valid, otherwise default to 18%
+          final gstValue = (selectedAssignment['gst'] != null &&
+                  selectedAssignment['gst'].toString().isNotEmpty &&
+                  double.tryParse(selectedAssignment['gst'].toString()) != null)
+              ? selectedAssignment['gst'].toString()
+              : '18';
+          _rateController.text = rateValue;
+          _gstController.text = gstValue;
+          print('GST set to: $gstValue, Rate set to: $rateValue');
+          _updateValue();
+        } else {
+          _rateController.text = '';
+          _gstController.text = '18';
+          print('No assignment found, GST set to: ${_gstController.text}');
+        }
+      } else {
+        _rateController.text = '';
+        _gstController.text = '18';
+        print('No fuel type selected, GST set to: ${_gstController.text}');
+      }
+    });
   }
 
   @override
@@ -313,6 +432,8 @@ class SupplyLogSheetState extends State<SupplyLogSheet> {
     String rawGstAmount = _gstAmountController.text.replaceAll(',', '');
     String rawTotalValue = _totalValueController.text.replaceAll(',', '');
 
+    print('Saving with GST: ${_gstController.text}');
+
     widget.onSave(
       date: _dateController.text,
       invoicenumber: _invoicenoController.text,
@@ -328,39 +449,6 @@ class SupplyLogSheetState extends State<SupplyLogSheet> {
       vehicleImage: _vehicleImage,
       invoicepdf: _invoicePdf,
     );
-  }
-
-  // Fix: Updated fuel type selection to properly handle rate display
-  void _onFuelTypeChanged(int? val) {
-    setState(() {
-      _selectedFuelTypeId = val;
-
-      if (val != null) {
-        final selectedFuel = _fuelTypes.firstWhere(
-          (f) => f['id'] == val || f['id'].toString() == val.toString(),
-          orElse: () => {},
-        );
-
-        if (selectedFuel.isNotEmpty) {
-          // Set rate
-          final rateValue = selectedFuel['rate']?.toString() ?? '';
-          _rateController.text = rateValue;
-
-          // Set GST
-          final gstValue = selectedFuel['gst']?.toString() ?? '0';
-          _gstController.text = gstValue;
-
-          // Update value fields
-          _updateValue();
-        } else {
-          _rateController.text = '';
-          _gstController.text = '';
-        }
-      } else {
-        _rateController.text = '';
-        _gstController.text = '';
-      }
-    });
   }
 
   Widget _buildDropdown({
@@ -410,7 +498,13 @@ class SupplyLogSheetState extends State<SupplyLogSheet> {
                     child: Text(name, style: TextStyle(fontSize: 16.sp)),
                   );
                 }).toList(),
-                onChanged: enabled ? onChanged : null,
+                onChanged: (val) {
+                  print('Dropdown changed: $label, value: $val');
+                  onChanged(val);
+                  if (label == "Select Vendor" && val != null) {
+                    _loadAssignedFuelTypes(val.toString());
+                  }
+                },
               ),
             ),
           ),
@@ -421,6 +515,7 @@ class SupplyLogSheetState extends State<SupplyLogSheet> {
 
   @override
   Widget build(BuildContext context) {
+    print('Building UI, GST value: ${_gstController.text}');
     return Scaffold(
       key: _scaffoldKey,
       drawer: CustomDrawer(),
@@ -433,7 +528,6 @@ class SupplyLogSheetState extends State<SupplyLogSheet> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // ✅ Location Header (Fixed)
             Container(
               height: 6.h,
               decoration: BoxDecoration(
@@ -442,7 +536,7 @@ class SupplyLogSheetState extends State<SupplyLogSheet> {
               ),
               alignment: Alignment.center,
               child: Text(
-                '$_selectedLocationDescription',
+                _selectedLocationDescription ?? 'Unknown',
                 style: TextStyle(
                   fontSize: 20.sp,
                   fontWeight: FontWeight.bold,
@@ -497,7 +591,7 @@ class SupplyLogSheetState extends State<SupplyLogSheet> {
                       controller: _dateController,
                     ),
                     SizedBox(height: 2.h),
-                    Text("Invocie Number",
+                    Text("Invoice Number",
                         style: TextStyle(
                             fontWeight: FontWeight.bold, fontSize: 18.sp)),
                     SimpleTextField(
@@ -532,8 +626,21 @@ class SupplyLogSheetState extends State<SupplyLogSheet> {
                       items: _vendors,
                       selectedId: _selectedVendorId,
                       label: "Select Vendor",
-                      onChanged: (val) =>
-                          setState(() => _selectedVendorId = val),
+                      onChanged: (val) {
+                        print('Vendor selected: $val');
+                        setState(() => _selectedVendorId = val);
+                        if (val != null) {
+                          _loadAssignedFuelTypes(val.toString());
+                        } else {
+                          // Clear fuel type and rate if no vendor is selected
+                          setState(() {
+                            _fuelTypes = [];
+                            _selectedFuelTypeId = null;
+                            _rateController.text = '';
+                            _gstController.text = '18';
+                          });
+                        }
+                      },
                       isLoading: _isLoadingVendors,
                       error: _vendorError,
                       icon: Icons.person,
@@ -547,11 +654,12 @@ class SupplyLogSheetState extends State<SupplyLogSheet> {
                       items: _fuelTypes,
                       selectedId: _selectedFuelTypeId,
                       label: "Select Fuel Type",
-                      onChanged: _onFuelTypeChanged,
-                      isLoading: _isLoadingFuelTypes,
-                      error: _fuelTypeError,
+                      onChanged:
+                          _onFuelTypeChanged, // Set to null to prevent user interaction
+                      isLoading: _isLoadingAssignedFuelTypes,
+                      error: _assignedFuelTypeError,
                       icon: Icons.local_gas_station,
-                      enabled: false,
+                      enabled: false, // Explicitly disable the dropdown
                     ),
                     SizedBox(height: 2.h),
                     Text("Rate",
@@ -579,7 +687,7 @@ class SupplyLogSheetState extends State<SupplyLogSheet> {
                       obscureText: false,
                       controller: _valueController,
                       validator: (value) => null,
-                      enabled: false, // read-only
+                      enabled: false,
                     ),
                     SizedBox(height: 2.h),
                     Text("GST (%)",
@@ -593,7 +701,7 @@ class SupplyLogSheetState extends State<SupplyLogSheet> {
                       obscureText: false,
                       controller: _gstController,
                       validator: (value) => null,
-                      enabled: false, // Read-only
+                      enabled: false,
                     ),
                     SizedBox(height: 2.h),
                     Text("GST Amount",
@@ -607,7 +715,7 @@ class SupplyLogSheetState extends State<SupplyLogSheet> {
                       obscureText: false,
                       controller: _gstAmountController,
                       validator: (value) => null,
-                      enabled: false, // Read-only
+                      enabled: false,
                     ),
                     SizedBox(height: 2.h),
                     Text("Total Value (Incl. GST)",
@@ -621,7 +729,7 @@ class SupplyLogSheetState extends State<SupplyLogSheet> {
                       obscureText: false,
                       controller: _totalValueController,
                       validator: (value) => null,
-                      enabled: false, // Read-only
+                      enabled: false,
                     ),
                     SizedBox(height: 3.h),
                     Row(
@@ -682,7 +790,6 @@ class SupplyLogSheetState extends State<SupplyLogSheet> {
     );
   }
 
-  // ✅ New: Build PDF picker widget
   Widget _buildPdfSelector(String label, File? pdfFile, VoidCallback onTap) {
     return Column(
       children: [

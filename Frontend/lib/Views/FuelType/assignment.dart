@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
+// import 'package:intl/intl.dart';
 import 'package:mse_02/Views/FuelType/view_assignment.dart'; // Make sure this file exists
 import 'package:mse_02/Widget/Drawer/custom_drawer.dart';
 import 'package:responsive_sizer/responsive_sizer.dart';
@@ -79,17 +79,17 @@ class _AssignmentState extends State<Assignment> {
     });
   }
 
-  Future<void> _pickDate(Map<String, dynamic> fuelData) async {
-    final pickedDate = await showDatePicker(
-      context: context, // Use context from the class, not parameter
-      initialDate: DateTime.now(),
-      firstDate: DateTime(2022),
-      lastDate: DateTime(2100),
-    );
-    if (pickedDate != null && mounted) {
-      setState(() => fuelData['effectiveDate'] = pickedDate);
-    }
-  }
+  // Future<void> _pickDate(Map<String, dynamic> fuelData) async {
+  //   final pickedDate = await showDatePicker(
+  //     context: context, // Use context from the class, not parameter
+  //     initialDate: DateTime.now(),
+  //     firstDate: DateTime(2022),
+  //     lastDate: DateTime(2100),
+  //   );
+  //   if (pickedDate != null && mounted) {
+  //     setState(() => fuelData['effectiveDate'] = pickedDate);
+  //   }
+  // }
 
   Future<void> _saveSelections() async {
     if (_selectedVendor == null) {
@@ -107,9 +107,9 @@ class _AssignmentState extends State<Assignment> {
         .map((f) => {
               'fuelTypeId': f['id'],
               'rate': f['customRate'],
-              'effectiveDate': f['effectiveDate'] != null
-                  ? DateFormat('yyyy-MM-dd').format(f['effectiveDate'])
-                  : null,
+              // 'effectiveDate': f['effectiveDate'] != null
+              //     ? DateFormat('yyyy-MM-dd').format(f['effectiveDate'])
+              //     : null,
               'active': f['active'] ? 'Y' : 'N'
             })
         .toList();
@@ -209,22 +209,22 @@ class _AssignmentState extends State<Assignment> {
                                         keyboardType: TextInputType.number,
                                         onChanged: (v) => sel['customRate'] = v,
                                       ),
-                                      SizedBox(height: 1.h),
-                                      InkWell(
-                                        onTap: () => _pickDate(sel),
-                                        child: InputDecorator(
-                                          decoration: const InputDecoration(
-                                              labelText: "Effective Date",
-                                              border: OutlineInputBorder(),
-                                              suffixIcon:
-                                                  Icon(Icons.calendar_today)),
-                                          child: Text(sel['effectiveDate'] !=
-                                                  null
-                                              ? DateFormat('yyyy-MM-dd')
-                                                  .format(sel['effectiveDate'])
-                                              : 'Select date'),
-                                        ),
-                                      ),
+                                      // SizedBox(height: 1.h),
+                                      // InkWell(
+                                      //   onTap: () => _pickDate(sel),
+                                      //   child: InputDecorator(
+                                      //     decoration: const InputDecoration(
+                                      //         labelText: "Effective Date",
+                                      //         border: OutlineInputBorder(),
+                                      //         suffixIcon:
+                                      //             Icon(Icons.calendar_today)),
+                                      //     child: Text(sel['effectiveDate'] !=
+                                      //             null
+                                      //         ? DateFormat('yyyy-MM-dd')
+                                      //             .format(sel['effectiveDate'])
+                                      //         : 'Select date'),
+                                      //   ),
+                                      // ),
                                       SizedBox(height: 1.h),
                                       Row(
                                         mainAxisAlignment:

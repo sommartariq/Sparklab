@@ -13,14 +13,9 @@ const assignFuelTypes = async (req, res) => {
       return res.status(400).json({ message: "Invalid request data" });
     }
 
-    // Validate each assignment
+    // Validate each assignment (no effectiveDate anymore)
     for (const a of assignments) {
-      if (
-        !a.fuelTypeId ||
-        !a.rate ||
-        !a.effectiveDate ||
-        !["Y", "N"].includes(a.active)
-      ) {
+      if (!a.fuelTypeId || !a.rate || !["Y", "N"].includes(a.active)) {
         return res
           .status(400)
           .json({ message: "Invalid assignment format", data: a });
@@ -41,7 +36,7 @@ const assignFuelTypes = async (req, res) => {
   }
 };
 
-// GET: Fetch all fuel types assigned to a vendor
+// GET: Fetch fuel assignments by vendor ID
 const getFuelAssignments = async (req, res) => {
   try {
     const vendorId = req.params.vendorId;
@@ -69,6 +64,7 @@ const getFuelAssignments = async (req, res) => {
 const getAllFuelAssignmentsController = async (req, res) => {
   try {
     const assignments = await getAllFuelAssignments();
+
     res.status(200).json({
       message: "All fuel assignments fetched successfully",
       data: assignments,

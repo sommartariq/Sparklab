@@ -19,7 +19,6 @@ class FueltypesApiService {
           'id': id,
           'description': fuel['description'] ?? '',
           'rate': fuel['rate']?.toString() ?? '',
-          'gst': fuel['gst']?.toString() ?? '',
           'active': fuel['active']?.toString() ?? 'N',
         };
       }).toList();
@@ -29,19 +28,17 @@ class FueltypesApiService {
   }
 
   Future<void> createFuelTypes(
-      String description, String rate, String gst, String active) async {
+      String description, String rate, String active) async {
     try {
       print("Creating fuel type with:");
       print("Description: $description");
       print("Rate: $rate");
-      print("GST: $gst");
       print("Active: $active");
 
       final requestBody = {
         'description': description,
         'rate': rate,
         'active': active,
-        'gst': gst,
       };
 
       print("Request body: ${jsonEncode(requestBody)}");
@@ -76,7 +73,7 @@ class FueltypesApiService {
   // Add this method to your FueltypesApiService class
 
   Future<void> updateFuelTypes(String id, String description, String rate,
-      String gst, String active) async {
+      String active) async {
     try {
       final url =
           Uri.parse('$baseUrl/edit/$id'); // Adjust the endpoint as needed
@@ -90,7 +87,6 @@ class FueltypesApiService {
           'description': description,
           'rate': rate,
           'active': active,
-          'gst': gst,
         }),
       );
 

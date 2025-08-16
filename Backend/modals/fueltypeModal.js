@@ -1,15 +1,15 @@
 const db = require("../db");
 
 // Create a new fuel type
-const createFuelType = async (description, rate, gst, active) => {
+const createFuelType = async (description, rate, active) => {
   const [result] = await db.query(
-    "INSERT INTO fueltypes (description, rate, gst, active) VALUES (?, ?, ?, ?)",
-    [description, rate, gst, active]
+    "INSERT INTO fueltypes (description, rate, active) VALUES (?, ?, ?)",
+    [description, rate, active]
   );
-  return { id: result.insertId, description, rate, gst, active };
+  return { id: result.insertId, description, rate, active };
 };
 
-// Get all fuel type
+// Get all fuel types
 const getAllFuelType = async () => {
   const [rows] = await db.query("SELECT * FROM fueltypes");
   return rows;
@@ -22,10 +22,10 @@ const getFuelTypeById = async (id) => {
 };
 
 // Update a fuel type by ID
-const updateFuelType = async (id, description, rate, gst, active) => {
+const updateFuelType = async (id, description, rate, active) => {
   const [result] = await db.query(
-    "UPDATE fueltypes SET description = ?, rate = ? , gst = ?, active = ? WHERE id = ?",
-    [description, rate, gst, active, id]
+    "UPDATE fueltypes SET description = ?, rate = ?, active = ? WHERE id = ?",
+    [description, rate, active, id]
   );
   return result.affectedRows > 0;
 };

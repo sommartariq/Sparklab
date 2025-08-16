@@ -75,7 +75,7 @@ class _AssignedListState extends State<AssignedList> {
                           child: ListTile(
                             title: Text("${f['fueltype_description']}"),
                             subtitle: Text(
-                                "Rate: ${f['rate']}, Date: ${DateFormat('yyyy-MM-dd').format(DateTime.parse(f['effective_date']))}, Active: ${f['active']}"),
+                                "Rate: ${f['rate']}, Active: ${f['active']}"),
                           ),
                         );
                       },
