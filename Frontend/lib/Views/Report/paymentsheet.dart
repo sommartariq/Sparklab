@@ -15,8 +15,7 @@ class AddPayment extends StatefulWidget {
 }
 
 class _AddPaymentState extends State<AddPayment> {
-  final GlobalKey<PaymentSheetState> _paymentSheetKey =
-      GlobalKey<PaymentSheetState>();
+  final GlobalKey<PaymentSheetState> _paymentSheetKey = GlobalKey<PaymentSheetState>();
 
   final PaymentlogApi _paymentlogApi = PaymentlogApi();
   bool get isEditMode => widget.existingLog != null;
@@ -53,11 +52,7 @@ class _AddPaymentState extends State<AddPayment> {
     required File? chequeImage,
     required File? chequePdf,
   }) async {
-    if (date.isEmpty ||
-        chequeno.isEmpty ||
-        vendor.isEmpty ||
-        chequeamount.isEmpty ||
-        chequeImage == null) {
+    if (date.isEmpty || chequeno.isEmpty || vendor.isEmpty || (chequeImage == null && chequePdf == null)) {
       String errorMessage = 'Please complete the following:\n';
       List<String> missingFields = [];
 
@@ -65,10 +60,9 @@ class _AddPaymentState extends State<AddPayment> {
       if (chequeno.isEmpty) missingFields.add('• Enter cheque number');
       if (vendor.isEmpty) missingFields.add('• Select vendor_id');
       if (chequeamount.isEmpty) missingFields.add('• Enter cheque amount');
-      if (chequeImage == null) missingFields.add('• Upload cheque Image');
+      if (chequeImage == null) missingFields.add('• Upload cheque');
 
-      showTopMessage(context, errorMessage + missingFields.join('\n'),
-          isError: true);
+      showTopMessage(context, errorMessage + missingFields.join('\n'), isError: true);
       return;
     }
 
@@ -78,33 +72,16 @@ class _AddPaymentState extends State<AddPayment> {
       if (isEditMode) {
         final id = widget.existingLog!['id'].toString();
 
-        await _paymentlogApi.editPaymentLog(
-          id,
-          date,
-          chequeno,
-          vendor,
-          chequeamount,
-          chequePdf,
-          chequeImage,
-        );
+        await _paymentlogApi.editPaymentLog(id, date, chequeno, vendor, chequeamount, chequePdf, chequeImage);
       } else {
         await Future.wait([
-          _paymentlogApi.createPaymentLog(
-            date,
-            chequeno,
-            vendor,
-            chequeamount,
-            chequePdf,
-            chequeImage,
-          ),
+          _paymentlogApi.createPaymentLog(date, chequeno, vendor, chequeamount, chequePdf, chequeImage),
         ]);
       }
 
       showTopMessage(
         context,
-        isEditMode
-            ? "Payment log updated successfully!"
-            : "Payment log created successfully!",
+        isEditMode ? "Payment log updated successfully!" : "Payment log created successfully!",
       ).then((_) {
         if (!isEditMode) {
           _paymentSheetKey.currentState?.resetForm();
@@ -133,8 +110,7 @@ class _AddPaymentState extends State<AddPayment> {
           initialDate: widget.existingLog?['date']?.toString().split('T')[0],
           initialchequeno: widget.existingLog?['chequeno']?.toString() ?? '',
           initialVendorId: widget.existingLog?['vendor_id']?.toString() ?? '',
-          initialchequeamount:
-              widget.existingLog?['chequeAmount']?.toString() ?? '',
+          initialchequeamount: widget.existingLog?['chequeAmount']?.toString() ?? '',
           initialChequeImage: _chequeImage,
           initialChequePdf: _chequePdf,
         ),
@@ -142,9 +118,7 @@ class _AddPaymentState extends State<AddPayment> {
           Container(
             color: Colors.black.withOpacity(0.5),
             child: const Center(
-              child: CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-              ),
+              child: CircularProgressIndicator(valueColor: AlwaysStoppedAnimation<Color>(Colors.white)),
             ),
           ),
       ],

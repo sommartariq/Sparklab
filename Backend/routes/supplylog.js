@@ -6,7 +6,7 @@ const upload = require("../middleware/upload");
 router.post(
   "/create",
   upload.fields([
-    { name: "vehiclephoto", maxCount: 1 },
+    { name: "invoiceimage", maxCount: 1 },
     { name: "invoicepdf", maxCount: 1 },
   ]),
   supplyLogController.createSupplyLog
@@ -19,7 +19,7 @@ router.get("/get/:id", supplyLogController.getSupplyLogById);
 router.put(
   "/edit/:id",
   upload.fields([
-    { name: "vehiclephoto", maxCount: 1 },
+    { name: "invoiceimage", maxCount: 1 },
     { name: "invoicepdf", maxCount: 1 },
   ]),
   supplyLogController.updateSupplyLog

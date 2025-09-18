@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-
 class DateField extends StatelessWidget {
   final IconData icon;
   final double size;
   final String labelText;
   final TextEditingController controller;
   final FormFieldValidator<String>? validator;
+  final VoidCallback? onDateChanged; // ✅ callback add
 
   DateField({
     required this.icon,
@@ -15,6 +15,7 @@ class DateField extends StatelessWidget {
     required this.labelText,
     required this.controller,
     this.validator,
+    this.onDateChanged,
   });
 
   Future<void> _selectDate(BuildContext context) async {
@@ -27,6 +28,11 @@ class DateField extends StatelessWidget {
 
     if (picked != null) {
       controller.text = DateFormat('yyyy-MM-dd').format(picked);
+
+      // ✅ Trigger calculation
+      if (onDateChanged != null) {
+        onDateChanged!();
+      }
     }
   }
 
@@ -37,22 +43,16 @@ class DateField extends StatelessWidget {
       validator: validator,
       readOnly: true,
       onTap: () => _selectDate(context),
-      style: TextStyle(fontSize: 14),
+      style: const TextStyle(fontSize: 14),
       decoration: InputDecoration(
         fillColor: const Color(0xffE7E7F2),
         filled: true,
-        prefixIcon: Icon(
-          icon,
-          size: size,
-        ),
+        prefixIcon: Icon(icon, size: size),
         prefixIconColor: const Color(0xff00205c),
         label: Text(labelText),
-        labelStyle: TextStyle(fontSize: 14, color: Colors.black),
+        labelStyle: const TextStyle(fontSize: 14, color: Colors.black),
         floatingLabelBehavior: FloatingLabelBehavior.never,
-        border: OutlineInputBorder(
-          borderSide: BorderSide.none,
-          borderRadius: BorderRadius.circular(10),
-        ),
+        border: OutlineInputBorder(borderSide: BorderSide.none, borderRadius: BorderRadius.circular(10)),
       ),
     );
   }

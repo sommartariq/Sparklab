@@ -1,13 +1,6 @@
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
-const {
-  findUserByEmail,
-  createUser,
-  getAllUsers,
-  getUserById,
-  updateUser,
-  deleteUser,
-} = require("../modals/userModal"); // Add createUser to modal
+const { findUserByEmail, createUser, getAllUsers, getUserById, updateUser, deleteUser } = require("../modals/userModal"); // Add createUser to modal
 
 const loginUser = async (req, res) => {
   const { email, password } = req.body;
@@ -31,11 +24,7 @@ const loginUser = async (req, res) => {
     console.log(process.env.JWT_SECRET);
 
     // Generate JWT token if credentials are valid
-    const token = jwt.sign(
-      { id: user.id, email: user.email, role: user.role },
-      "temporary_secret_key",
-      { expiresIn: "1d" }
-    );
+    const token = jwt.sign({ id: user.id, email: user.email, role: user.role }, "temporary_secret_key", { expiresIn: "1d" });
 
     console.log("User authenticated successfully:", email); // Log successful login
 
@@ -60,20 +49,24 @@ const registerUser = async (req, res) => {
   const { email, username, password, roleId, locationId } = req.body;
 
   try {
-    const existingUser = await findUserByEmail(email);
-    if (existingUser) {
-      return res.status(400).json({ message: "User already exists" });
-    }
+    // const existingUser = await findUserByEmail(email);
+    // if (existingUser) {
+    //   return res.status(400).json({ message: "User already exists" });
+    // }
+
+    const findUserByEmail = async (email) => {
+      console.log("Checking for existing user with email:", email);
+      const [rows] = await db.query("SELECT * FROM users WHERE email = ?", [email]);
+      return rows[0]; // agar user mila to row, warna undefined
+    };
 
     const hashedPassword = await bcrypt.hash(password, 10);
 
     const newUser = await createUser(email, username, hashedPassword, roleId, locationId);
 
-    const token = jwt.sign(
-      { id: newUser.id, email: newUser.email, role_id: newUser.role_id },
-      process.env.JWT_SECRET || "temporary_secret_key",
-      { expiresIn: "1d" }
-    );
+    const token = jwt.sign({ id: newUser.id, email: newUser.email, role_id: newUser.role_id }, process.env.JWT_SECRET || "temporary_secret_key", {
+      expiresIn: "1d",
+    });
 
     res.status(201).json({
       token,

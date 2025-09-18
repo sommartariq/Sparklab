@@ -1,8 +1,10 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 
+import 'ApiUrls.dart';
+
 class FueltypesApiService {
-  final baseUrl = "https://msebackend02.sparklab.pk/api/fueltype";
+  final baseUrl = "${ApiUrls.baseUrl}/fueltype";
 
   Future<List<Map<String, dynamic>>> fetchFuelTypes() async {
     final response = await http.get(Uri.parse('$baseUrl/get'));

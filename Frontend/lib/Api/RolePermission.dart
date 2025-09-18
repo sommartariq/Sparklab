@@ -2,8 +2,10 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;
 
+import 'ApiUrls.dart';
+
 class RolePermissionService {
-  final String baseUrl = "https://msebackend02.sparklab.pk/api/role";
+  final String baseUrl = "${ApiUrls.baseUrl}/role";
 
   Future<String> getCurrentUserRoleId() async {
     final prefs = await SharedPreferences.getInstance();

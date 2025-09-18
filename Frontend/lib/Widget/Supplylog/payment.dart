@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:mse_02/Helper/formatCommaSeparated.dart';
 import 'package:mse_02/Widget/Supplylog/date_fields.dart';
 import 'package:mse_02/Widget/Supplylog/image_picker.dart';
 import 'package:mse_02/Widget/Supplylog/text_fields.dart';
@@ -29,7 +30,8 @@ class PaymentSheet extends StatefulWidget {
     required String chequeamount,
     required File? chequeImage,
     required File? chequePdf,
-  }) onSave;
+  })
+  onSave;
 
   final String? initialDate;
 
@@ -71,10 +73,10 @@ class PaymentSheetState extends State<PaymentSheet> {
   String? _vendorError;
   String? _selectedLocationId;
 
-  String _formatNumber(double number) {
-    final formatter = NumberFormat('#,##,##0.00', 'en_IN');
-    return formatter.format(number);
-  }
+  // String _formatNumber(double number) {
+  //   final formatter = NumberFormat('#,#0', 'en_US');
+  //   return formatter.format(number);
+  // }
 
   void resetForm() {
     setState(() {
@@ -94,6 +96,7 @@ class PaymentSheetState extends State<PaymentSheet> {
     _dateController.text = widget.initialDate ?? '';
     _chequenoController.text = widget.initialchequeno ?? '';
     _chequeAmountController.text = widget.initialchequeamount ?? '';
+    commaFormatter(_chequeAmountController, initial: widget.initialchequeamount);
 
     if (widget.initialVendorId != null && widget.initialVendorId!.isNotEmpty) {
       _selectedVendorId = int.tryParse(widget.initialVendorId!);
@@ -111,10 +114,7 @@ class PaymentSheetState extends State<PaymentSheet> {
     try {
       final vendors = await _vendorApiService.fetchVendors();
       final activeVendors = vendors
-          .where((v) =>
-              v != null &&
-              (v['active'] == 'Y' || v['active'] == true) &&
-              v['id'] != null)
+          .where((v) => v != null && (v['active'] == 'Y' || v['active'] == true) && v['id'] != null)
           .toList();
 
       setState(() {
@@ -137,10 +137,7 @@ class PaymentSheetState extends State<PaymentSheet> {
 
       final allLocations = await _locationApiService.fetchLocations();
 
-      final matchedLocation = allLocations.firstWhere(
-        (loc) => loc['id'].toString() == locationId,
-        orElse: () => {},
-      );
+      final matchedLocation = allLocations.firstWhere((loc) => loc['id'].toString() == locationId, orElse: () => {});
 
       setState(() {
         // Only set location if not already set from initial values
@@ -148,8 +145,7 @@ class PaymentSheetState extends State<PaymentSheet> {
           _selectedLocationId = locationId;
         }
         _locations = allLocations;
-        _selectedLocationDescription =
-            matchedLocation['description'] ?? 'Unknown';
+        _selectedLocationDescription = matchedLocation['description'] ?? 'Unknown';
       });
 
       if (locationId == null || locationId.isEmpty) {
@@ -181,10 +177,7 @@ class PaymentSheetState extends State<PaymentSheet> {
 
   // New: Handle PDF picking
   Future<void> _handlePdfPick() async {
-    FilePickerResult? result = await FilePicker.platform.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: ['pdf'],
-    );
+    FilePickerResult? result = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: ['pdf']);
 
     if (result != null && result.files.single.path != null) {
       setState(() {
@@ -195,12 +188,14 @@ class PaymentSheetState extends State<PaymentSheet> {
 
   void _handleSave() {
     String vendorId = _selectedVendorId?.toString() ?? '';
+    String rawAmount = _chequeAmountController.text.replaceAll(',', '');
+    int amount = int.parse(rawAmount);
 
     widget.onSave(
       date: _dateController.text,
       chequeno: _chequenoController.text,
       vendor: vendorId,
-      chequeamount: _chequeAmountController.text,
+      chequeamount: amount.toString(),
       chequeImage: _chequeImage,
       chequePdf: _chequePdf,
     );
@@ -221,7 +216,10 @@ class PaymentSheetState extends State<PaymentSheet> {
     }
 
     if (error != null) {
-      return Text(error, style: TextStyle(color: Colors.red, fontSize: 14.sp));
+      return Text(
+        error,
+        style: TextStyle(color: Colors.red, fontSize: 14.sp),
+      );
     }
 
     return Container(
@@ -267,10 +265,7 @@ class PaymentSheetState extends State<PaymentSheet> {
     return Scaffold(
       key: _scaffoldKey,
       drawer: CustomDrawer(),
-      appBar: MyAppBar(
-        scaffoldKey: _scaffoldKey,
-        title: widget.screenTitle,
-      ),
+      appBar: MyAppBar(scaffoldKey: _scaffoldKey, title: widget.screenTitle),
       body: Padding(
         padding: EdgeInsets.all(4.w),
         child: Column(
@@ -279,18 +274,11 @@ class PaymentSheetState extends State<PaymentSheet> {
             // Location Header (Fixed)
             Container(
               height: 6.h,
-              decoration: BoxDecoration(
-                color: Colors.red.shade100,
-                borderRadius: BorderRadius.circular(2.w),
-              ),
+              decoration: BoxDecoration(color: Colors.red.shade100, borderRadius: BorderRadius.circular(2.w)),
               alignment: Alignment.center,
               child: Text(
                 '$_selectedLocationDescription',
-                style: TextStyle(
-                  fontSize: 20.sp,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.red,
-                ),
+                style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.red),
               ),
             ),
             SizedBox(height: 2.h),
@@ -304,10 +292,7 @@ class PaymentSheetState extends State<PaymentSheet> {
                   borderRadius: BorderRadius.circular(2.w),
                   child: Row(
                     children: [
-                      Image.asset(
-                        'assets/logo/whatsapp-logo.png',
-                        height: 4.h,
-                      ),
+                      Image.asset('assets/logo/whatsapp-logo.png', height: 4.h),
                       SizedBox(width: 2.w),
                       Text(
                         'Help',
@@ -330,9 +315,10 @@ class PaymentSheetState extends State<PaymentSheet> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text("Date",
-                        style: TextStyle(
-                            fontWeight: FontWeight.bold, fontSize: 18.sp)),
+                    Text(
+                      "Date",
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18.sp),
+                    ),
                     DateField(
                       icon: Icons.calendar_today,
                       size: 24,
@@ -340,9 +326,10 @@ class PaymentSheetState extends State<PaymentSheet> {
                       controller: _dateController,
                     ),
                     SizedBox(height: 2.h),
-                    Text("Cheque Number",
-                        style: TextStyle(
-                            fontWeight: FontWeight.bold, fontSize: 18.sp)),
+                    Text(
+                      "Cheque Number",
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18.sp),
+                    ),
                     SimpleTextField(
                       icon: Icons.pages,
                       size: 24,
@@ -354,24 +341,25 @@ class PaymentSheetState extends State<PaymentSheet> {
                       enabled: true,
                     ),
                     SizedBox(height: 2.h),
-                    Text("Vendor",
-                        style: TextStyle(
-                            fontWeight: FontWeight.bold, fontSize: 18.sp)),
+                    Text(
+                      "Vendor",
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18.sp),
+                    ),
                     _buildDropdown(
                       items: _vendors,
                       selectedId: _selectedVendorId,
                       label: "Select Vendor",
-                      onChanged: (val) =>
-                          setState(() => _selectedVendorId = val),
+                      onChanged: (val) => setState(() => _selectedVendorId = val),
                       isLoading: _isLoadingVendors,
                       error: _vendorError,
                       icon: Icons.person,
                       enabled: true,
                     ),
                     SizedBox(height: 2.h),
-                    Text("Cheque Amount",
-                        style: TextStyle(
-                            fontWeight: FontWeight.bold, fontSize: 18.sp)),
+                    Text(
+                      "Cheque Amount",
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18.sp),
+                    ),
                     SimpleTextField(
                       icon: Icons.attach_money,
                       size: 24,
@@ -386,10 +374,8 @@ class PaymentSheetState extends State<PaymentSheet> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                       children: [
-                        _buildImageSelector("Cheque Photo", _chequeImage,
-                            () => _handleImagePick(true)),
-                        _buildPdfSelector(
-                            "Cheque PDF", _chequePdf, _handlePdfPick),
+                        _buildImageSelector("Cheque Photo", _chequeImage, () => _handleImagePick(true)),
+                        _buildPdfSelector("Cheque PDF", _chequePdf, _handlePdfPick),
                       ],
                     ),
                     SizedBox(height: 3.h),
@@ -400,10 +386,7 @@ class PaymentSheetState extends State<PaymentSheet> {
                         backgroundColor: const Color(0xFF5D5B8D),
                         foregroundColor: Colors.white,
                       ),
-                      child: Text(
-                        "Save",
-                        style: TextStyle(fontSize: 16.sp),
-                      ),
+                      child: Text("Save", style: TextStyle(fontSize: 16.sp)),
                     ),
                   ],
                 ),
@@ -424,18 +407,11 @@ class PaymentSheetState extends State<PaymentSheet> {
           width: 60,
           height: 60,
           decoration: BoxDecoration(
-            color: image != null
-                ? Colors.green.withOpacity(0.1)
-                : Colors.grey.withOpacity(0.1),
-            border: Border.all(
-                color: image != null ? Colors.green : Colors.grey, width: 2),
+            color: image != null ? Colors.green.withOpacity(0.1) : Colors.grey.withOpacity(0.1),
+            border: Border.all(color: image != null ? Colors.green : Colors.grey, width: 2),
             borderRadius: BorderRadius.circular(8),
           ),
-          child: IconButton(
-            onPressed: onTap,
-            icon: Icon(image != null ? Icons.check_circle : Icons.image,
-                size: 36),
-          ),
+          child: IconButton(onPressed: onTap, icon: Icon(image != null ? Icons.check_circle : Icons.image, size: 36)),
         ),
       ],
     );
@@ -451,18 +427,13 @@ class PaymentSheetState extends State<PaymentSheet> {
           width: 60,
           height: 60,
           decoration: BoxDecoration(
-            color: pdfFile != null
-                ? Colors.green.withOpacity(0.1)
-                : Colors.grey.withOpacity(0.1),
-            border: Border.all(
-                color: pdfFile != null ? Colors.green : Colors.grey, width: 2),
+            color: pdfFile != null ? Colors.green.withOpacity(0.1) : Colors.grey.withOpacity(0.1),
+            border: Border.all(color: pdfFile != null ? Colors.green : Colors.grey, width: 2),
             borderRadius: BorderRadius.circular(8),
           ),
           child: IconButton(
             onPressed: onTap,
-            icon: Icon(
-                pdfFile != null ? Icons.check_circle : Icons.picture_as_pdf,
-                size: 36),
+            icon: Icon(pdfFile != null ? Icons.check_circle : Icons.picture_as_pdf, size: 36),
           ),
         ),
       ],

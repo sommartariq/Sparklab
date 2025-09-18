@@ -1,8 +1,10 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 
+import 'ApiUrls.dart';
+
 class AuthRegisterService {
-  final String baseUrl = 'https://msebackend02.sparklab.pk/api/auth';
+  final String baseUrl = '${ApiUrls.baseUrl}/auth';
 
   Future<Map<String, dynamic>> registerUser({
     required String email,

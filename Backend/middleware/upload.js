@@ -1,3 +1,4 @@
+// Updated code to use 'public/storage' directory structure
 const multer = require("multer");
 const path = require("path");
 const fs = require("fs");
@@ -5,11 +6,11 @@ const fs = require("fs");
 // Create folders if they don't exist
 const createFolders = () => {
   const folders = [
-    "uploads/vehiclephoto",
-    "uploads/weightslip",
-    "uploads/invoicepdf",
-    "uploads/chequeimage",
-    "uploads/chequepdf",
+    "public/storage/invoices/images",
+    "public/storage/invoices/pdfs",
+    "public/storage/cheque/images",
+    "public/storage/cheque/pdfs",
+    "public/storage/weightslip",
   ];
 
   folders.forEach((folder) => {
@@ -22,18 +23,18 @@ createFolders();
 
 const storage = multer.diskStorage({
   destination: function (req, file, cb) {
-    let folder = "uploads/";
+    let folder = "public/storage/";
 
-    if (file.fieldname === "vehiclephoto") {
-      folder += "vehiclephoto";
+    if (file.fieldname === "invoiceimage") {
+      folder += "invoices/images";
+    } else if (file.fieldname === "invoicepdf") {
+      folder += "invoices/pdfs";
+    } else if (file.fieldname === "chequeimage") {
+      folder += "cheque/images";
+    } else if (file.fieldname === "chequepdf") {
+      folder += "cheque/pdfs";
     } else if (file.fieldname === "weightslip") {
       folder += "weightslip";
-    } else if (file.fieldname === "invoicepdf") {
-      folder += "invoicepdf";
-    } else if (file.fieldname === "chequeimage") {
-      folder += "chequeimage";
-    } else if (file.fieldname === "chequepdf") {
-      folder += "chequepdf";
     }
 
     fs.mkdirSync(folder, { recursive: true });

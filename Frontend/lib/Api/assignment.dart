@@ -1,8 +1,10 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 
+import 'ApiUrls.dart';
+
 class AssignmentApi {
-  final String baseUrl = "https://msebackend02.sparklab.pk/api/assignment";
+  final String baseUrl = "${ApiUrls.baseUrl}/assignment";
 
   /// Assigns fuel types to a vendor
   Future<void> assignFuelTypes(

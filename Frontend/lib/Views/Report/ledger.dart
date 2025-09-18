@@ -73,8 +73,7 @@ class _LedgerState extends State<Ledger> {
     Set<String> vendorSet = {'Select Vendor'};
 
     for (var log in _allSupplyLogs) {
-      if (log['vendor_description'] != null &&
-          log['vendor_description'].toString().isNotEmpty) {
+      if (log['vendor_description'] != null && log['vendor_description'].toString().isNotEmpty) {
         vendorSet.add(log['vendor_description'].toString());
       }
     }
@@ -93,8 +92,7 @@ class _LedgerState extends State<Ledger> {
     }
 
     List<Map<String, dynamic>> filtered = _allSupplyLogs.where((log) {
-      if (_selectedVendor != 'Select Vendor' &&
-          log['vendor_description'] != _selectedVendor) {
+      if (_selectedVendor != 'Select Vendor' && log['vendor_description'] != _selectedVendor) {
         return false;
       }
 
@@ -103,17 +101,14 @@ class _LedgerState extends State<Ledger> {
           DateTime logDate = DateTime.parse(log['date']).toLocal();
 
           // Convert log date to date only (without time) for comparison
-          DateTime logDateOnly =
-              DateTime(logDate.year, logDate.month, logDate.day);
+          DateTime logDateOnly = DateTime(logDate.year, logDate.month, logDate.day);
 
           DateTime? startDateOnly = _selectedStartDate != null
-              ? DateTime(_selectedStartDate!.year, _selectedStartDate!.month,
-                  _selectedStartDate!.day)
+              ? DateTime(_selectedStartDate!.year, _selectedStartDate!.month, _selectedStartDate!.day)
               : null;
 
           DateTime? endDateOnly = _selectedEndDate != null
-              ? DateTime(_selectedEndDate!.year, _selectedEndDate!.month,
-                  _selectedEndDate!.day)
+              ? DateTime(_selectedEndDate!.year, _selectedEndDate!.month, _selectedEndDate!.day)
               : null;
 
           // Check if log date is before start date
@@ -197,10 +192,7 @@ class _LedgerState extends State<Ledger> {
     return Scaffold(
       key: _scaffoldKey,
       drawer: CustomDrawer(),
-      appBar: MyAppBar(
-        scaffoldKey: _scaffoldKey,
-        title: "Ledger",
-      ),
+      appBar: MyAppBar(scaffoldKey: _scaffoldKey, title: "Ledger"),
       body: SingleChildScrollView(
         child: Padding(
           padding: EdgeInsets.all(4.w),
@@ -215,10 +207,7 @@ class _LedgerState extends State<Ledger> {
                     borderRadius: BorderRadius.circular(2.w),
                     child: Row(
                       children: [
-                        Image.asset(
-                          'assets/logo/whatsapp-logo.png',
-                          height: 4.h,
-                        ),
+                        Image.asset('assets/logo/whatsapp-logo.png', height: 4.h),
                         SizedBox(width: 2.w),
                         Text(
                           'Help',
@@ -249,10 +238,7 @@ class _LedgerState extends State<Ledger> {
                           _selectedVendor == 'Select Vendor'
                               ? 'Please select a vendor to view ledger'
                               : 'No supplier ledger found',
-                          style: TextStyle(
-                            fontSize: 16.sp,
-                            color: Colors.grey[600],
-                          ),
+                          style: TextStyle(fontSize: 16.sp, color: Colors.grey[600]),
                           textAlign: TextAlign.center,
                         ),
                       ],
@@ -263,17 +249,13 @@ class _LedgerState extends State<Ledger> {
                 Column(
                   children: [
                     Padding(
-                      padding:
-                          EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.h),
+                      padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.h),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
                             'Supplier Ledger (${_filteredSupplyLogs.length})',
-                            style: TextStyle(
-                              fontSize: 16.sp,
-                              fontWeight: FontWeight.bold,
-                            ),
+                            style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold),
                           ),
                         ],
                       ),
@@ -285,8 +267,7 @@ class _LedgerState extends State<Ledger> {
                       itemBuilder: (context, index) {
                         final vendor = vendors[index];
                         final vendorEntries = groupedLogs[vendor]!;
-                        return _buildSupplyLogCardForVendor(
-                            vendor, vendorEntries);
+                        return _buildSupplyLogCardForVendor(vendor, vendorEntries);
                       },
                     ),
                   ],
@@ -298,8 +279,7 @@ class _LedgerState extends State<Ledger> {
     );
   }
 
-  Widget _buildSupplyLogCardForVendor(
-      String vendor, List<Map<String, dynamic>> entries) {
+  Widget _buildSupplyLogCardForVendor(String vendor, List<Map<String, dynamic>> entries) {
     return Container(
       margin: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.h),
       padding: EdgeInsets.all(4.w),
@@ -307,12 +287,7 @@ class _LedgerState extends State<Ledger> {
         color: Colors.white,
         borderRadius: BorderRadius.circular(3.w),
         boxShadow: [
-          BoxShadow(
-            color: Colors.grey.withOpacity(0.1),
-            spreadRadius: 1,
-            blurRadius: 3,
-            offset: const Offset(0, 2),
-          ),
+          BoxShadow(color: Colors.grey.withOpacity(0.1), spreadRadius: 1, blurRadius: 3, offset: const Offset(0, 2)),
         ],
       ),
       child: Column(
@@ -320,10 +295,7 @@ class _LedgerState extends State<Ledger> {
         children: [
           Text(
             vendor,
-            style: TextStyle(
-              fontSize: 16.sp,
-              fontWeight: FontWeight.bold,
-            ),
+            style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold),
           ),
           SizedBox(height: 1.h),
           ElevatedButton.icon(
@@ -332,13 +304,7 @@ class _LedgerState extends State<Ledger> {
                 context: context,
                 barrierDismissible: false,
                 builder: (context) => AlertDialog(
-                  content: Row(
-                    children: [
-                      CircularProgressIndicator(),
-                      SizedBox(width: 20),
-                      Text('Generating PDF...'),
-                    ],
-                  ),
+                  content: Row(children: [CircularProgressIndicator(), SizedBox(width: 20), Text('Generating PDF...')]),
                 ),
               );
 
@@ -358,10 +324,12 @@ class _LedgerState extends State<Ledger> {
                 );
 
                 final bytes = await pdf.save();
+
                 final directory = await getApplicationDocumentsDirectory();
                 final timestamp = DateTime.now().millisecondsSinceEpoch;
                 final filename = 'ledger_${vendor}_$timestamp.pdf';
                 final file = File('${directory.path}/$filename');
+
                 await file.writeAsBytes(bytes);
 
                 Navigator.of(context).pop();
@@ -369,20 +337,13 @@ class _LedgerState extends State<Ledger> {
                 showTopMessage(context, "PDF Generated Successfully");
 
                 final result = await OpenFile.open(file.path);
+
                 if (result.type != ResultType.done) {
-                  showTopMessage(
-                    context,
-                    isError: true,
-                    "Failed to open PDF: ${result.message}",
-                  );
+                  showTopMessage(context, isError: true, "Failed to open PDF: ${result.message}");
                 }
               } catch (e) {
                 Navigator.of(context).pop();
-                showTopMessage(
-                  context,
-                  isError: true,
-                  "Failed to generate PDF: ${e.toString()}",
-                );
+                showTopMessage(context, isError: true, "Failed to generate PDF: ${e.toString()}");
               }
             },
             icon: const Icon(Icons.picture_as_pdf),
@@ -406,12 +367,7 @@ class _LedgerState extends State<Ledger> {
         color: Colors.white,
         borderRadius: BorderRadius.circular(3.w),
         boxShadow: [
-          BoxShadow(
-            color: Colors.grey.withOpacity(0.1),
-            spreadRadius: 1,
-            blurRadius: 3,
-            offset: const Offset(0, 2),
-          ),
+          BoxShadow(color: Colors.grey.withOpacity(0.1), spreadRadius: 1, blurRadius: 3, offset: const Offset(0, 2)),
         ],
       ),
       child: Column(
@@ -422,19 +378,13 @@ class _LedgerState extends State<Ledger> {
             children: [
               Text(
                 'Filters',
-                style: TextStyle(
-                  fontSize: 16.sp,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold),
               ),
               TextButton(
                 onPressed: _resetFilters,
                 child: Text(
                   'Reset All',
-                  style: TextStyle(
-                    color: Colors.blue,
-                    fontSize: 14.sp,
-                  ),
+                  style: TextStyle(color: Colors.blue, fontSize: 14.sp),
                 ),
               ),
             ],
@@ -445,9 +395,10 @@ class _LedgerState extends State<Ledger> {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Vendor:',
-                  style:
-                      TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w500)),
+              Text(
+                'Vendor:',
+                style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w500),
+              ),
               SizedBox(height: 1.h),
               Container(
                 width: double.infinity,
@@ -467,11 +418,12 @@ class _LedgerState extends State<Ledger> {
                     _applyFilters();
                   },
                   items: _vendors
-                      .map((vendor) => DropdownMenuItem(
-                            value: vendor,
-                            child:
-                                Text(vendor, style: TextStyle(fontSize: 14.sp)),
-                          ))
+                      .map(
+                        (vendor) => DropdownMenuItem(
+                          value: vendor,
+                          child: Text(vendor, style: TextStyle(fontSize: 14.sp)),
+                        ),
+                      )
                       .toList(),
                 ),
               ),
@@ -487,9 +439,10 @@ class _LedgerState extends State<Ledger> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('From Date:',
-                        style: TextStyle(
-                            fontSize: 14.sp, fontWeight: FontWeight.w500)),
+                    Text(
+                      'From Date:',
+                      style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w500),
+                    ),
                     SizedBox(height: 1.h),
                     GestureDetector(
                       onTap: () => _selectDate(context, true),
@@ -502,8 +455,7 @@ class _LedgerState extends State<Ledger> {
                         ),
                         child: Text(
                           _selectedStartDate != null
-                              ? DateFormat('yyyy-MM-dd')
-                                  .format(_selectedStartDate!)
+                              ? DateFormat('yyyy-MM-dd').format(_selectedStartDate!)
                               : 'Select Date',
                           style: TextStyle(fontSize: 14.sp),
                         ),
@@ -517,9 +469,10 @@ class _LedgerState extends State<Ledger> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('To Date:',
-                        style: TextStyle(
-                            fontSize: 14.sp, fontWeight: FontWeight.w500)),
+                    Text(
+                      'To Date:',
+                      style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w500),
+                    ),
                     SizedBox(height: 1.h),
                     GestureDetector(
                       onTap: () => _selectDate(context, false),
@@ -531,10 +484,7 @@ class _LedgerState extends State<Ledger> {
                           borderRadius: BorderRadius.circular(2.w),
                         ),
                         child: Text(
-                          _selectedEndDate != null
-                              ? DateFormat('yyyy-MM-dd')
-                                  .format(_selectedEndDate!)
-                              : 'Select Date',
+                          _selectedEndDate != null ? DateFormat('yyyy-MM-dd').format(_selectedEndDate!) : 'Select Date',
                           style: TextStyle(fontSize: 14.sp),
                         ),
                       ),

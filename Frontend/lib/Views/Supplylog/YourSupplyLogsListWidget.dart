@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
+import 'package:mse_02/Api/ApiUrls.dart';
 import 'package:open_file/open_file.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -24,8 +25,7 @@ class YourSupplyLogsListWidget extends StatefulWidget {
   const YourSupplyLogsListWidget({super.key, required this.supplyLogs});
 
   @override
-  State<YourSupplyLogsListWidget> createState() =>
-      _YourSupplyLogsListWidgetState();
+  State<YourSupplyLogsListWidget> createState() => _YourSupplyLogsListWidgetState();
 }
 
 class _YourSupplyLogsListWidgetState extends State<YourSupplyLogsListWidget> {
@@ -39,7 +39,7 @@ class _YourSupplyLogsListWidgetState extends State<YourSupplyLogsListWidget> {
 
   String? roleId;
 
-  final String imageBaseUrl = 'https://msebackend02.sparklab.pk/uploads/';
+  final String imageBaseUrl = '${ApiUrls.files}';
 
   // Filter fields
   DateTime? _fromDate;
@@ -108,7 +108,7 @@ class _YourSupplyLogsListWidgetState extends State<YourSupplyLogsListWidget> {
     }
   }
 
-  final baseUrl = "https://msebackend02.sparklab.pk/api/supplylog";
+  final baseUrl = "${ApiUrls.baseUrl}/supplylog";
   Future<void> updateFuelRate(String id, double newRate) async {
     final uri = Uri.parse('$baseUrl/edit/$id');
 
@@ -152,7 +152,8 @@ class _YourSupplyLogsListWidgetState extends State<YourSupplyLogsListWidget> {
       bool matchesFromDate = _fromDate == null || !logDate.isBefore(_fromDate!);
       bool matchesToDate = _toDate == null || !logDate.isAfter(_toDate!);
 
-      bool matchesVendor = _selectedVendor == null ||
+      bool matchesVendor =
+          _selectedVendor == null ||
           _selectedVendor == 'All' ||
           (log['vendor_description'] ?? 'Unknown Vendor') == _selectedVendor;
 
@@ -160,8 +161,7 @@ class _YourSupplyLogsListWidgetState extends State<YourSupplyLogsListWidget> {
     }).toList();
 
     setState(() {
-      _unapprovedLogs =
-          filtered.where((log) => !_isApproved(log['isApproved'])).toList();
+      _unapprovedLogs = filtered.where((log) => !_isApproved(log['isApproved'])).toList();
     });
 
     _fetchLatestRatesForUnapprovedLogs();
@@ -277,18 +277,18 @@ class _YourSupplyLogsListWidgetState extends State<YourSupplyLogsListWidget> {
 
   // Updated download method
   Future<void> _downloadPDF(String pdfPath) async {
+    print("PDF: pdfUrl");
     try {
       // Request permission
       final hasPermission = await _requestStoragePermission();
 
       if (!hasPermission) {
-        showTopMessage(
-            context, "Storage permission is required to download files",
-            isError: true);
+        showTopMessage(context, "Storage permission is required to download files", isError: true);
         return;
       }
 
       final pdfUrl = imageBaseUrl + pdfPath;
+
       final fileName = pdfPath.split('/').last;
 
       // Show loading indicator
@@ -296,13 +296,7 @@ class _YourSupplyLogsListWidgetState extends State<YourSupplyLogsListWidget> {
         context: context,
         barrierDismissible: false,
         builder: (context) => const AlertDialog(
-          content: Row(
-            children: [
-              CircularProgressIndicator(),
-              SizedBox(width: 16),
-              Text("Downloading PDF..."),
-            ],
-          ),
+          content: Row(children: [CircularProgressIndicator(), SizedBox(width: 16), Text("Downloading PDF...")]),
         ),
       );
 
@@ -352,18 +346,13 @@ class _YourSupplyLogsListWidgetState extends State<YourSupplyLogsListWidget> {
           // Try to open the file
           final result = await OpenFile.open(filePath);
           if (result.type != ResultType.done) {
-            showTopMessage(
-                context, "PDF saved but could not be opened automatically",
-                isError: false);
+            showTopMessage(context, "PDF saved but could not be opened automatically", isError: false);
           }
         } else {
-          showTopMessage(context, "Could not access storage directory",
-              isError: true);
+          showTopMessage(context, "Could not access storage directory", isError: true);
         }
       } else {
-        showTopMessage(context,
-            "Failed to download PDF: Server returned ${response.statusCode}",
-            isError: true);
+        showTopMessage(context, "Failed to download PDF: Server returned ${response.statusCode}", isError: true);
       }
     } catch (e) {
       // Close loading dialog if it's still open
@@ -375,8 +364,7 @@ class _YourSupplyLogsListWidgetState extends State<YourSupplyLogsListWidget> {
     }
   }
 
-  Widget _buildImageWidget(
-      BuildContext context, String? imagePath, String label) {
+  Widget _buildImageWidget(BuildContext context, String? imagePath, String label) {
     if (imagePath == null || imagePath.isEmpty) {
       return Column(
         children: [
@@ -385,10 +373,7 @@ class _YourSupplyLogsListWidgetState extends State<YourSupplyLogsListWidget> {
           Container(
             height: 80,
             width: 80,
-            decoration: BoxDecoration(
-              color: Colors.grey[300],
-              borderRadius: BorderRadius.circular(8),
-            ),
+            decoration: BoxDecoration(color: Colors.grey[300], borderRadius: BorderRadius.circular(8)),
             child: Icon(Icons.image_not_supported, color: Colors.grey[600]),
           ),
         ],
@@ -403,6 +388,7 @@ class _YourSupplyLogsListWidgetState extends State<YourSupplyLogsListWidget> {
         SizedBox(height: 4),
         GestureDetector(
           onTap: () {
+            print("PDF: $imageUrl");
             showDialog(
               context: context,
               builder: (_) => Dialog(
@@ -420,8 +406,7 @@ class _YourSupplyLogsListWidgetState extends State<YourSupplyLogsListWidget> {
                           child: Center(
                             child: CircularProgressIndicator(
                               value: loadingProgress.expectedTotalBytes != null
-                                  ? loadingProgress.cumulativeBytesLoaded /
-                                      loadingProgress.expectedTotalBytes!
+                                  ? loadingProgress.cumulativeBytesLoaded / loadingProgress.expectedTotalBytes!
                                   : null,
                             ),
                           ),
@@ -434,8 +419,7 @@ class _YourSupplyLogsListWidgetState extends State<YourSupplyLogsListWidget> {
                             children: [
                               Icon(Icons.error_outline, color: Colors.red),
                               SizedBox(height: 8),
-                              Text("Failed to load image",
-                                  style: TextStyle(color: Colors.red)),
+                              Text("Failed to load image", style: TextStyle(color: Colors.red)),
                             ],
                           ),
                         );
@@ -443,9 +427,7 @@ class _YourSupplyLogsListWidgetState extends State<YourSupplyLogsListWidget> {
                     ),
                     Padding(
                       padding: const EdgeInsets.all(8.0),
-                      child: Text(label,
-                          style: TextStyle(
-                              fontWeight: FontWeight.bold, fontSize: 16)),
+                      child: Text(label, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                     ),
                   ],
                 ),
@@ -455,17 +437,8 @@ class _YourSupplyLogsListWidgetState extends State<YourSupplyLogsListWidget> {
           child: Container(
             height: 80,
             width: 80,
-            decoration: BoxDecoration(
-              color: Colors.grey[300],
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Center(
-              child: Icon(
-                Icons.image,
-                size: 40,
-                color: Colors.grey[800],
-              ),
-            ),
+            decoration: BoxDecoration(color: Colors.grey[300], borderRadius: BorderRadius.circular(8)),
+            child: Center(child: Icon(Icons.image, size: 40, color: Colors.grey[800])),
           ),
         ),
       ],
@@ -491,11 +464,7 @@ class _YourSupplyLogsListWidgetState extends State<YourSupplyLogsListWidget> {
                   SizedBox(width: 2.w),
                   Text(
                     'Help',
-                    style: TextStyle(
-                      color: Colors.redAccent.shade400,
-                      fontSize: 16.sp,
-                      fontWeight: FontWeight.w500,
-                    ),
+                    style: TextStyle(color: Colors.redAccent.shade400, fontSize: 16.sp, fontWeight: FontWeight.w500),
                   ),
                 ],
               ),
@@ -516,9 +485,7 @@ class _YourSupplyLogsListWidgetState extends State<YourSupplyLogsListWidget> {
                       border: OutlineInputBorder(),
                       suffixIcon: Icon(Icons.calendar_today),
                     ),
-                    child: Text(_fromDate == null
-                        ? 'Select Date'
-                        : DateFormat('dd MMM yyyy').format(_fromDate!)),
+                    child: Text(_fromDate == null ? 'Select Date' : DateFormat('dd MMM yyyy').format(_fromDate!)),
                   ),
                 ),
               ),
@@ -532,9 +499,7 @@ class _YourSupplyLogsListWidgetState extends State<YourSupplyLogsListWidget> {
                       border: OutlineInputBorder(),
                       suffixIcon: Icon(Icons.calendar_today),
                     ),
-                    child: Text(_toDate == null
-                        ? 'Select Date'
-                        : DateFormat('dd MMM yyyy').format(_toDate!)),
+                    child: Text(_toDate == null ? 'Select Date' : DateFormat('dd MMM yyyy').format(_toDate!)),
                   ),
                 ),
               ),
@@ -548,18 +513,13 @@ class _YourSupplyLogsListWidgetState extends State<YourSupplyLogsListWidget> {
             children: [
               Expanded(
                 child: DropdownButtonFormField<String>(
-                  decoration: InputDecoration(
-                    labelText: 'Vendor',
-                    border: OutlineInputBorder(),
-                  ),
+                  decoration: InputDecoration(labelText: 'Vendor', border: OutlineInputBorder()),
                   isExpanded: true,
                   value: _selectedVendor ?? 'Select Vendor',
-                  items: ['Select Vendor', ..._vendors]
-                      .map((vendor) => DropdownMenuItem(
-                            value: vendor,
-                            child: Text(vendor),
-                          ))
-                      .toList(),
+                  items: [
+                    'Select Vendor',
+                    ..._vendors,
+                  ].map((vendor) => DropdownMenuItem(value: vendor, child: Text(vendor))).toList(),
                   onChanged: (val) {
                     setState(() {
                       _selectedVendor = val;
@@ -577,201 +537,183 @@ class _YourSupplyLogsListWidgetState extends State<YourSupplyLogsListWidget> {
 
   Widget _buildLogCard(Map<String, dynamic> log, {required bool isApproved}) {
     final logId = log['id'].toString();
+    print("Vehicle Photo Path: ${log['invoiceimage']}");
+    print("Invoice PDF Path: ${log['invoicepdf']}");
 
     // Initialize controller if it doesn't exist
     if (!_fuelRateControllers.containsKey(logId)) {
-      _fuelRateControllers[logId] =
-          TextEditingController(text: log['fuel_rate']?.toString() ?? '0');
+      _fuelRateControllers[logId] = TextEditingController(text: log['fuel_rate']?.toString() ?? '0');
     }
 
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       color: Colors.white,
       child: ListTile(
-          title: Text(
-            log['vendor_description'] ??
-                'Vendor #${log['vendor_id'] ?? 'Unknown'}',
-            overflow: TextOverflow.visible,
-            softWrap: false,
-            style: TextStyle(fontWeight: FontWeight.bold),
-          ),
-          subtitle: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Text(
-                    'Location:',
-                    style: TextStyle(fontSize: 14.sp),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(log['location_description'] ??
-                      'Location #${log['location_id'] ?? 'Unknown'}'),
-                ],
-              ),
-              SizedBox(height: 4),
-              Row(
-                children: [
-                  Text(
-                    'Date:',
-                    style: TextStyle(fontSize: 14.sp),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(formatDate(log['date'] ?? '')),
-                ],
-              ),
-              SizedBox(height: 4),
-              Row(
-                children: [
-                  Text(
-                    'Invoice #:',
-                    style: TextStyle(fontSize: 14.sp),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(log['invoicenumber'] ?? 'Unknown Vehicle'),
-                ],
-              ),
-              SizedBox(height: 4),
-              Row(
-                children: [
-                  Text(
-                    'Quantity:',
-                    style: TextStyle(fontSize: 14.sp),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(width: 8),
-                  Text('${log['quantity'] ?? 'N/A'}'),
-                ],
-              ),
-              SizedBox(height: 4),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Fuel Type:',
-                    style: TextStyle(fontSize: 14.sp),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(width: 8),
-                  Flexible(
-                    child: Text(
-                      "${log['fueltype_description'] ?? ''}",
-                      softWrap: true,
-                      overflow: TextOverflow.visible,
-                    ),
-                  ),
-                ],
-              ),
-              SizedBox(height: 4),
-              Row(
-                children: [
-                  Text(
-                    'Rate:',
-                    style: TextStyle(fontSize: 14.sp),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    'Rs ${log['fuel_rate']?.toString() ?? '0'}',
-                  ),
-                ],
-              ),
-              SizedBox(height: 4),
-              Row(
-                children: [
-                  Text(
-                    'Total Amount:',
-                    style: TextStyle(fontSize: 14.sp),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(width: 8),
-                  Text('Rs ${_calculateTotalAmount([log])}'),
-                ],
-              ),
-              SizedBox(height: 4),
-              if ((log['vehiclephoto']?.toString().isNotEmpty ?? false) ||
-                  (log['invoicepdf']?.toString().isNotEmpty ?? false))
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Row(
-                    children: [
-                      if (log['vehiclephoto'] != null &&
-                          log['vehiclephoto'].toString().isNotEmpty)
-                        Expanded(
-                          child: _buildImageWidget(
-                              context, log['vehiclephoto'], "Invoice Photo"),
-                        ),
-                      if (log['invoicepdf'] != null &&
-                          log['invoicepdf'].toString().isNotEmpty)
-                        Expanded(
-                          child: Column(
-                            children: [
-                              Text("Invoice PDF",
-                                  style: TextStyle(fontSize: 12)),
-                              SizedBox(height: 4),
-                              GestureDetector(
-                                onTap: () => _downloadPDF(log['invoicepdf']),
-                                child: Container(
-                                  height: 80,
-                                  width: 80,
-                                  decoration: BoxDecoration(
-                                    color: Colors.grey[300],
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Icon(Icons.picture_as_pdf, size: 40),
+        title: Text(
+          log['vendor_description'] ?? 'Vendor #${log['vendor_id'] ?? 'Unknown'}',
+          overflow: TextOverflow.visible,
+          softWrap: false,
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Text(
+                  'Location:',
+                  style: TextStyle(fontSize: 14.sp),
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(width: 8),
+                Text(log['location_description'] ?? 'Location #${log['location_id'] ?? 'Unknown'}'),
+              ],
+            ),
+            SizedBox(height: 4),
+            Row(
+              children: [
+                Text(
+                  'Date:',
+                  style: TextStyle(fontSize: 14.sp),
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(width: 8),
+                Text(formatDate(log['date'] ?? '')),
+              ],
+            ),
+            SizedBox(height: 4),
+            Row(
+              children: [
+                Text(
+                  'Invoice #:',
+                  style: TextStyle(fontSize: 14.sp),
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(width: 8),
+                Text(log['invoicenumber'] ?? 'Unknown Vehicle'),
+              ],
+            ),
+            SizedBox(height: 4),
+            Row(
+              children: [
+                Text(
+                  'Quantity:',
+                  style: TextStyle(fontSize: 14.sp),
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(width: 8),
+                Text('${log['quantity'] ?? 'N/A'}'),
+              ],
+            ),
+            SizedBox(height: 4),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Fuel Type:',
+                  style: TextStyle(fontSize: 14.sp),
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text("${log['fueltype_description'] ?? ''}", softWrap: true, overflow: TextOverflow.visible),
+                ),
+              ],
+            ),
+            SizedBox(height: 4),
+            Row(
+              children: [
+                Text(
+                  'Rate:',
+                  style: TextStyle(fontSize: 14.sp),
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(width: 8),
+                Text('Rs ${log['fuel_rate']?.toString() ?? '0'}'),
+              ],
+            ),
+            SizedBox(height: 4),
+            Row(
+              children: [
+                Text(
+                  'Total Amount:',
+                  style: TextStyle(fontSize: 14.sp),
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(width: 8),
+                Text('Rs ${_calculateTotalAmount([log])}'),
+              ],
+            ),
+            SizedBox(height: 4),
+            if ((log['invoiceimage']?.toString().isNotEmpty ?? false) ||
+                (log['invoicepdf']?.toString().isNotEmpty ?? false))
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Row(
+                  children: [
+                    if (log['invoiceimage'] != null && log['invoiceimage'].toString().isNotEmpty)
+                      Expanded(child: _buildImageWidget(context, log['invoiceimage'], "Invoice Photo")),
+                    if (log['invoicepdf'] != null && log['invoicepdf'].toString().isNotEmpty)
+                      Expanded(
+                        child: Column(
+                          children: [
+                            Text("Invoice PDF", style: TextStyle(fontSize: 12)),
+                            SizedBox(height: 4),
+                            GestureDetector(
+                              onTap: () => _downloadPDF(log['invoicepdf']),
+                              child: Container(
+                                height: 80,
+                                width: 80,
+                                decoration: BoxDecoration(
+                                  color: Colors.grey[300],
+                                  borderRadius: BorderRadius.circular(8),
                                 ),
+                                child: Icon(Icons.picture_as_pdf, size: 40),
                               ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
+                      ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              icon: Icon(Icons.edit),
+              onPressed: () {
+                Get.to(() => AddSupplyLog(existingLog: log));
+              },
+            ),
+            IconButton(
+              icon: Icon(Icons.delete),
+              onPressed: () {
+                showDialog(
+                  context: context,
+                  builder: (context) => AlertDialog(
+                    title: Text('Confirm Delete'),
+                    content: Text('Are you sure you want to delete this supply log?'),
+                    actions: [
+                      TextButton(onPressed: () => Navigator.pop(context), child: Text('Cancel')),
+                      ElevatedButton(
+                        style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+                        child: const Text("Delete", style: TextStyle(color: Colors.white)),
+                        onPressed: () {
+                          Navigator.pop(context);
+                          _deleteLog(log['id'].toString());
+                        },
+                      ),
                     ],
                   ),
-                ),
-            ],
-          ),
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              IconButton(
-                icon: Icon(Icons.edit),
-                onPressed: () {
-                  Get.to(() => AddSupplyLog(existingLog: log));
-                },
-              ),
-              IconButton(
-                icon: Icon(Icons.delete),
-                onPressed: () {
-                  showDialog(
-                    context: context,
-                    builder: (context) => AlertDialog(
-                      title: Text('Confirm Delete'),
-                      content: Text(
-                          'Are you sure you want to delete this supply log?'),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.pop(context),
-                          child: Text('Cancel'),
-                        ),
-                        ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.red),
-                          child: const Text("Delete",
-                              style: TextStyle(color: Colors.white)),
-                          onPressed: () {
-                            Navigator.pop(context);
-                            _deleteLog(log['id'].toString());
-                          },
-                        ),
-                      ],
-                    ),
-                  );
-                },
-              ),
-            ],
-          )),
+                );
+              },
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -805,27 +747,18 @@ class _YourSupplyLogsListWidgetState extends State<YourSupplyLogsListWidget> {
                           children: [
                             Text(
                               'Approved Transactions',
-                              style: TextStyle(
-                                fontSize: 18.sp,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.green,
-                              ),
+                              style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold, color: Colors.green),
                             ),
                             Text(
                               'Rs ${formatAmount(_calculateTotalAmount(_unapprovedLogs))}',
-                              style: TextStyle(
-                                fontSize: 16.sp,
-                                fontWeight: FontWeight.w600,
-                                color: Colors.green,
-                              ),
+                              style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w600, color: Colors.green),
                             ),
                           ],
                         ),
                       ),
                       _unapprovedLogs.isEmpty
                           ? Padding(
-                              padding: const EdgeInsets.symmetric(
-                                  vertical: 12, horizontal: 16),
+                              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
                               child: Text('No Approved transactions.'),
                             )
                           : ListView.builder(

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
+import 'package:mse_02/Api/ApiUrls.dart';
 import 'package:responsive_sizer/responsive_sizer.dart';
 
 import '../../Api/supplylog.dart';
@@ -27,7 +28,7 @@ class _DashboardFinanceState extends State<DashboardFinance> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   Map<String, TextEditingController> _paidControllers = {};
 
-  final String imageBaseUrl = 'https://msebackend02.sparklab.pk/uploads/';
+  final String imageBaseUrl = '${ApiUrls.baseUrl}uploads/';
 
   // Filter fields
   String? _selectedLocation;
@@ -83,7 +84,7 @@ class _DashboardFinanceState extends State<DashboardFinance> {
     }
   }
 
-  final baseUrl = "https://msebackend02.sparklab.pk/api/supplylog";
+  final baseUrl = "${ApiUrls.baseUrl}/supplylog";
 
   Future<void> updatePaidAmount(String id, double paidAmount) async {
     final uri = Uri.parse('$baseUrl/edit/$id');
@@ -126,12 +127,10 @@ class _DashboardFinanceState extends State<DashboardFinance> {
       if (_selectedStartDate != null || _selectedEndDate != null) {
         try {
           DateTime logDate = DateTime.parse(log['date']);
-          if (_selectedStartDate != null &&
-              logDate.isBefore(_selectedStartDate!)) {
+          if (_selectedStartDate != null && logDate.isBefore(_selectedStartDate!)) {
             return false;
           }
-          if (_selectedEndDate != null &&
-              logDate.isAfter(_selectedEndDate!.add(Duration(days: 1)))) {
+          if (_selectedEndDate != null && logDate.isAfter(_selectedEndDate!.add(Duration(days: 1)))) {
             return false;
           }
         } catch (e) {
@@ -139,12 +138,13 @@ class _DashboardFinanceState extends State<DashboardFinance> {
         }
       }
 
-      bool matchesLocation = _selectedLocation == null ||
+      bool matchesLocation =
+          _selectedLocation == null ||
           _selectedLocation == 'All' ||
-          (log['location_description'] ?? 'Unknown Location') ==
-              _selectedLocation;
+          (log['location_description'] ?? 'Unknown Location') == _selectedLocation;
 
-      bool matchesVendor = _selectedVendor == null ||
+      bool matchesVendor =
+          _selectedVendor == null ||
           _selectedVendor == 'All' ||
           (log['vendor_description'] ?? 'Unknown Vendor') == _selectedVendor;
 
@@ -152,27 +152,18 @@ class _DashboardFinanceState extends State<DashboardFinance> {
     }).toList();
 
     setState(() {
-      _approvedLogs =
-          filtered.where((log) => _isApproved(log['isApproved'])).toList();
+      _approvedLogs = filtered.where((log) => _isApproved(log['isApproved'])).toList();
 
       // Apply status filter here
       if (_selectedStatus == 'All') {
-        _pendingLogs = _approvedLogs
-            .where((log) => _calculatePendingAmount(log) > 0)
-            .toList();
-        _paidLogs = _approvedLogs
-            .where((log) => _calculatePendingAmount(log) <= 0)
-            .toList();
+        _pendingLogs = _approvedLogs.where((log) => _calculatePendingAmount(log) > 0).toList();
+        _paidLogs = _approvedLogs.where((log) => _calculatePendingAmount(log) <= 0).toList();
       } else if (_selectedStatus == 'Pending') {
-        _pendingLogs = _approvedLogs
-            .where((log) => _calculatePendingAmount(log) > 0)
-            .toList();
+        _pendingLogs = _approvedLogs.where((log) => _calculatePendingAmount(log) > 0).toList();
         _paidLogs = [];
       } else if (_selectedStatus == 'Paid') {
         _pendingLogs = [];
-        _paidLogs = _approvedLogs
-            .where((log) => _calculatePendingAmount(log) <= 0)
-            .toList();
+        _paidLogs = _approvedLogs.where((log) => _calculatePendingAmount(log) <= 0).toList();
       }
 
       _updateSummaryData();
@@ -195,16 +186,14 @@ class _DashboardFinanceState extends State<DashboardFinance> {
 
   double _calculateTotalAmount(List<Map<String, dynamic>> logs) {
     return logs.fold(0.0, (sum, log) {
-      final weight =
-          double.tryParse(log['vehicleweight']?.toString() ?? '0') ?? 0.0;
+      final weight = double.tryParse(log['vehicleweight']?.toString() ?? '0') ?? 0.0;
       final rate = double.tryParse(log['fuel_rate']?.toString() ?? '0') ?? 0.0;
       return sum + (weight * rate);
     });
   }
 
   double _calculatePendingAmount(Map<String, dynamic> log) {
-    final weight =
-        double.tryParse(log['vehicleweight']?.toString() ?? '0') ?? 0.0;
+    final weight = double.tryParse(log['vehicleweight']?.toString() ?? '0') ?? 0.0;
     final rate = double.tryParse(log['fuel_rate']?.toString() ?? '0') ?? 0.0;
     final paid = double.tryParse(log['paid_amount']?.toString() ?? '0') ?? 0.0;
 
@@ -246,20 +235,14 @@ class _DashboardFinanceState extends State<DashboardFinance> {
     _applyFilters();
   }
 
-  Widget _buildSummaryCard(
-      String title, String value, Color color, IconData icon) {
+  Widget _buildSummaryCard(String title, String value, Color color, IconData icon) {
     return Container(
       padding: EdgeInsets.all(4.w),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(3.w),
         boxShadow: [
-          BoxShadow(
-            color: Colors.grey.withOpacity(0.1),
-            spreadRadius: 1,
-            blurRadius: 3,
-            offset: const Offset(0, 2),
-          ),
+          BoxShadow(color: Colors.grey.withOpacity(0.1), spreadRadius: 1, blurRadius: 3, offset: const Offset(0, 2)),
         ],
       ),
       child: Column(
@@ -271,22 +254,14 @@ class _DashboardFinanceState extends State<DashboardFinance> {
               Icon(icon, color: color, size: 6.w),
               Text(
                 value,
-                style: TextStyle(
-                  fontSize: 20.sp,
-                  fontWeight: FontWeight.bold,
-                  color: color,
-                ),
+                style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: color),
               ),
             ],
           ),
           SizedBox(height: 1.h),
           Text(
             title,
-            style: TextStyle(
-              fontSize: 14.sp,
-              color: Colors.grey[600],
-              fontWeight: FontWeight.w500,
-            ),
+            style: TextStyle(fontSize: 14.sp, color: Colors.grey[600], fontWeight: FontWeight.w500),
           ),
         ],
       ),
@@ -301,12 +276,7 @@ class _DashboardFinanceState extends State<DashboardFinance> {
         color: Colors.white,
         borderRadius: BorderRadius.circular(3.w),
         boxShadow: [
-          BoxShadow(
-            color: Colors.grey.withOpacity(0.1),
-            spreadRadius: 1,
-            blurRadius: 3,
-            offset: const Offset(0, 2),
-          ),
+          BoxShadow(color: Colors.grey.withOpacity(0.1), spreadRadius: 1, blurRadius: 3, offset: const Offset(0, 2)),
         ],
       ),
       child: Column(
@@ -315,13 +285,16 @@ class _DashboardFinanceState extends State<DashboardFinance> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Filters',
-                  style:
-                      TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold)),
+              Text(
+                'Filters',
+                style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold),
+              ),
               TextButton(
                 onPressed: _resetFilters,
-                child: Text('Reset All',
-                    style: TextStyle(color: Colors.blue, fontSize: 14.sp)),
+                child: Text(
+                  'Reset All',
+                  style: TextStyle(color: Colors.blue, fontSize: 14.sp),
+                ),
               ),
             ],
           ),
@@ -331,9 +304,10 @@ class _DashboardFinanceState extends State<DashboardFinance> {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Vendor:',
-                  style:
-                      TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w500)),
+              Text(
+                'Vendor:',
+                style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w500),
+              ),
               SizedBox(height: 1.h),
               Container(
                 width: double.infinity,
@@ -344,8 +318,7 @@ class _DashboardFinanceState extends State<DashboardFinance> {
                 ),
                 child: DropdownButton<String>(
                   value: _selectedVendor,
-                  hint:
-                      Text('Select Vendor', style: TextStyle(fontSize: 14.sp)),
+                  hint: Text('Select Vendor', style: TextStyle(fontSize: 14.sp)),
                   isExpanded: true,
                   underline: const SizedBox(),
                   onChanged: (value) {
@@ -355,11 +328,12 @@ class _DashboardFinanceState extends State<DashboardFinance> {
                     _applyFilters();
                   },
                   items: ['All', ..._vendors]
-                      .map((vendor) => DropdownMenuItem(
-                            value: vendor,
-                            child:
-                                Text(vendor, style: TextStyle(fontSize: 14.sp)),
-                          ))
+                      .map(
+                        (vendor) => DropdownMenuItem(
+                          value: vendor,
+                          child: Text(vendor, style: TextStyle(fontSize: 14.sp)),
+                        ),
+                      )
                       .toList(),
                 ),
               ),
@@ -372,9 +346,10 @@ class _DashboardFinanceState extends State<DashboardFinance> {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Location:',
-                  style:
-                      TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w500)),
+              Text(
+                'Location:',
+                style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w500),
+              ),
               SizedBox(height: 1.h),
               Container(
                 width: double.infinity,
@@ -385,8 +360,7 @@ class _DashboardFinanceState extends State<DashboardFinance> {
                 ),
                 child: DropdownButton<String>(
                   value: _selectedLocation,
-                  hint: Text('Select Location',
-                      style: TextStyle(fontSize: 14.sp)),
+                  hint: Text('Select Location', style: TextStyle(fontSize: 14.sp)),
                   isExpanded: true,
                   underline: const SizedBox(),
                   onChanged: (value) {
@@ -396,11 +370,12 @@ class _DashboardFinanceState extends State<DashboardFinance> {
                     _applyFilters();
                   },
                   items: ['All', ..._locations]
-                      .map((location) => DropdownMenuItem(
-                            value: location,
-                            child: Text(location,
-                                style: TextStyle(fontSize: 14.sp)),
-                          ))
+                      .map(
+                        (location) => DropdownMenuItem(
+                          value: location,
+                          child: Text(location, style: TextStyle(fontSize: 14.sp)),
+                        ),
+                      )
                       .toList(),
                 ),
               ),
@@ -413,9 +388,10 @@ class _DashboardFinanceState extends State<DashboardFinance> {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Status:',
-                  style:
-                      TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w500)),
+              Text(
+                'Status:',
+                style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w500),
+              ),
               SizedBox(height: 1.h),
               Container(
                 width: double.infinity,
@@ -435,11 +411,12 @@ class _DashboardFinanceState extends State<DashboardFinance> {
                     _applyFilters();
                   },
                   items: ['All', 'Pending', 'Paid']
-                      .map((status) => DropdownMenuItem(
-                            value: status,
-                            child:
-                                Text(status, style: TextStyle(fontSize: 14.sp)),
-                          ))
+                      .map(
+                        (status) => DropdownMenuItem(
+                          value: status,
+                          child: Text(status, style: TextStyle(fontSize: 14.sp)),
+                        ),
+                      )
                       .toList(),
                 ),
               ),
@@ -455,9 +432,10 @@ class _DashboardFinanceState extends State<DashboardFinance> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('From Date:',
-                        style: TextStyle(
-                            fontSize: 14.sp, fontWeight: FontWeight.w500)),
+                    Text(
+                      'From Date:',
+                      style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w500),
+                    ),
                     SizedBox(height: 1.h),
                     GestureDetector(
                       onTap: () => _selectDate(context, true),
@@ -470,8 +448,7 @@ class _DashboardFinanceState extends State<DashboardFinance> {
                         ),
                         child: Text(
                           _selectedStartDate != null
-                              ? DateFormat('yyyy-MM-dd')
-                                  .format(_selectedStartDate!)
+                              ? DateFormat('yyyy-MM-dd').format(_selectedStartDate!)
                               : 'Select Date',
                           style: TextStyle(fontSize: 14.sp),
                         ),
@@ -485,9 +462,10 @@ class _DashboardFinanceState extends State<DashboardFinance> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('To Date:',
-                        style: TextStyle(
-                            fontSize: 14.sp, fontWeight: FontWeight.w500)),
+                    Text(
+                      'To Date:',
+                      style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w500),
+                    ),
                     SizedBox(height: 1.h),
                     GestureDetector(
                       onTap: () => _selectDate(context, false),
@@ -499,10 +477,7 @@ class _DashboardFinanceState extends State<DashboardFinance> {
                           borderRadius: BorderRadius.circular(2.w),
                         ),
                         child: Text(
-                          _selectedEndDate != null
-                              ? DateFormat('yyyy-MM-dd')
-                                  .format(_selectedEndDate!)
-                              : 'Select Date',
+                          _selectedEndDate != null ? DateFormat('yyyy-MM-dd').format(_selectedEndDate!) : 'Select Date',
                           style: TextStyle(fontSize: 14.sp),
                         ),
                       ),
@@ -521,13 +496,11 @@ class _DashboardFinanceState extends State<DashboardFinance> {
     final logId = log['id'].toString();
     final pendingAmount = _calculatePendingAmount(log);
     final totalAmount = _calculateTotalAmount([log]);
-    final paidAmount =
-        double.tryParse(log['paid_amount']?.toString() ?? '0') ?? 0.0;
+    final paidAmount = double.tryParse(log['paid_amount']?.toString() ?? '0') ?? 0.0;
 
     // Initialize controller if it doesn't exist
     if (!_paidControllers.containsKey(logId)) {
-      _paidControllers[logId] =
-          TextEditingController(text: paidAmount.toString());
+      _paidControllers[logId] = TextEditingController(text: paidAmount.toString());
     }
 
     return Container(
@@ -537,12 +510,7 @@ class _DashboardFinanceState extends State<DashboardFinance> {
         color: Colors.white,
         borderRadius: BorderRadius.circular(3.w),
         boxShadow: [
-          BoxShadow(
-            color: Colors.grey.withOpacity(0.1),
-            spreadRadius: 1,
-            blurRadius: 3,
-            offset: const Offset(0, 2),
-          ),
+          BoxShadow(color: Colors.grey.withOpacity(0.1), spreadRadius: 1, blurRadius: 3, offset: const Offset(0, 2)),
         ],
       ),
       child: Column(
@@ -553,25 +521,18 @@ class _DashboardFinanceState extends State<DashboardFinance> {
             children: [
               Text(
                 '${log['vendor_description'] ?? 'N/A'}',
-                style: TextStyle(
-                  fontSize: 16.sp,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold),
               ),
               Container(
                 padding: EdgeInsets.symmetric(horizontal: 2.w, vertical: 0.5.h),
                 decoration: BoxDecoration(
-                  color: isPending
-                      ? Colors.orange.shade100
-                      : Colors.green.shade100,
+                  color: isPending ? Colors.orange.shade100 : Colors.green.shade100,
                   borderRadius: BorderRadius.circular(2.w),
                 ),
                 child: Text(
                   isPending ? 'Pending' : 'Paid',
                   style: TextStyle(
-                    color: isPending
-                        ? Colors.orange.shade700
-                        : Colors.green.shade700,
+                    color: isPending ? Colors.orange.shade700 : Colors.green.shade700,
                     fontWeight: FontWeight.w500,
                     fontSize: 14.sp,
                   ),
@@ -598,10 +559,7 @@ class _DashboardFinanceState extends State<DashboardFinance> {
             children: [
               Icon(Icons.calendar_today, size: 4.w, color: Colors.grey),
               SizedBox(width: 2.w),
-              Text(
-                '${formatDate(log['date'] ?? '')}',
-                style: TextStyle(fontSize: 14.sp),
-              ),
+              Text('${formatDate(log['date'] ?? '')}', style: TextStyle(fontSize: 14.sp)),
             ],
           ),
           SizedBox(height: 0.5.h),
@@ -623,10 +581,7 @@ class _DashboardFinanceState extends State<DashboardFinance> {
             children: [
               Icon(Icons.scale, size: 4.w, color: Colors.grey),
               SizedBox(width: 2.w),
-              Text(
-                '${log['vehicleweight']} kg',
-                style: TextStyle(fontSize: 14.sp),
-              ),
+              Text('${log['vehicleweight']} kg', style: TextStyle(fontSize: 14.sp)),
             ],
           ),
           SizedBox(height: 0.5.h),
@@ -634,10 +589,7 @@ class _DashboardFinanceState extends State<DashboardFinance> {
             children: [
               Icon(Icons.grass, size: 4.w, color: Colors.grey),
               SizedBox(width: 2.w),
-              Text(
-                '${log['fueltype_description']}',
-                style: TextStyle(fontSize: 14.sp),
-              ),
+              Text('${log['fueltype_description']}', style: TextStyle(fontSize: 14.sp)),
             ],
           ),
           SizedBox(height: 0.5.h),
@@ -645,10 +597,7 @@ class _DashboardFinanceState extends State<DashboardFinance> {
             children: [
               Icon(Icons.attach_money, size: 4.w, color: Colors.grey),
               SizedBox(width: 2.w),
-              Text(
-                'Fuel Type ${log['fuel_rate']}',
-                style: TextStyle(fontSize: 14.sp),
-              ),
+              Text('Fuel Type ${log['fuel_rate']}', style: TextStyle(fontSize: 14.sp)),
             ],
           ),
           SizedBox(height: 4),
@@ -656,10 +605,7 @@ class _DashboardFinanceState extends State<DashboardFinance> {
             children: [
               Icon(Icons.money, size: 16, color: Colors.grey.shade600),
               const SizedBox(width: 8),
-              Text(
-                'Total: Rs ${formatAmount(totalAmount)}',
-                style: TextStyle(fontSize: 14.sp),
-              ),
+              Text('Total: Rs ${formatAmount(totalAmount)}', style: TextStyle(fontSize: 14.sp)),
             ],
           ),
           SizedBox(height: 4),
@@ -678,23 +624,16 @@ class _DashboardFinanceState extends State<DashboardFinance> {
             children: [
               Icon(Icons.paid, size: 16, color: Colors.grey.shade600),
               const SizedBox(width: 8),
-              Text(
-                'Paid: Rs ${formatAmount(paidAmount)}',
-                style: TextStyle(fontSize: 14.sp),
-              ),
+              Text('Paid: Rs ${formatAmount(paidAmount)}', style: TextStyle(fontSize: 14.sp)),
             ],
           ),
           SizedBox(height: 4),
           Row(
             children: [
-              Icon(Icons.pending,
-                  size: 16,
-                  color: isPending ? Colors.deepOrange : Colors.green),
+              Icon(Icons.pending, size: 16, color: isPending ? Colors.deepOrange : Colors.green),
               const SizedBox(width: 8),
               Text(
-                isPending
-                    ? 'Pending: Rs ${formatAmount(pendingAmount)}'
-                    : 'Fully Paid',
+                isPending ? 'Pending: Rs ${formatAmount(pendingAmount)}' : 'Fully Paid',
                 style: TextStyle(
                   color: isPending ? Colors.deepOrange : Colors.green,
                   fontWeight: FontWeight.bold,
@@ -704,31 +643,28 @@ class _DashboardFinanceState extends State<DashboardFinance> {
             ],
           ),
           SizedBox(height: 4),
-          if ((log['vehiclephoto']?.toString().isNotEmpty ?? false) ||
+          if ((log['invoiceimage']?.toString().isNotEmpty ?? false) ||
               (log['weightslip']?.toString().isNotEmpty ?? false))
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Row(
                 children: [
-                  if (log['vehiclephoto'] != null &&
-                      log['vehiclephoto'].toString().isNotEmpty)
+                  if (log['invoiceimage'] != null && log['invoiceimage'].toString().isNotEmpty)
                     Expanded(
                       child: Column(
                         children: [
                           Text("Vehicle Photo", style: TextStyle(fontSize: 12)),
                           SizedBox(height: 4),
                           Image.network(
-                            imageBaseUrl + log['vehiclephoto'].toString(),
+                            imageBaseUrl + log['invoiceimage'].toString(),
                             height: 80,
                             fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) =>
-                                Icon(Icons.broken_image),
+                            errorBuilder: (_, __, ___) => Icon(Icons.broken_image),
                           ),
                         ],
                       ),
                     ),
-                  if (log['weightslip'] != null &&
-                      log['weightslip'].toString().isNotEmpty)
+                  if (log['weightslip'] != null && log['weightslip'].toString().isNotEmpty)
                     Expanded(
                       child: Column(
                         children: [
@@ -738,8 +674,7 @@ class _DashboardFinanceState extends State<DashboardFinance> {
                             imageBaseUrl + log['weightslip'].toString(),
                             height: 80,
                             fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) =>
-                                Icon(Icons.broken_image),
+                            errorBuilder: (_, __, ___) => Icon(Icons.broken_image),
                           ),
                         ],
                       ),
@@ -767,10 +702,7 @@ class _DashboardFinanceState extends State<DashboardFinance> {
       backgroundColor: Colors.grey[100],
       key: _scaffoldKey,
       drawer: CustomDrawer(),
-      appBar: MyAppBar(
-        scaffoldKey: _scaffoldKey,
-        title: "Dashboard",
-      ),
+      appBar: MyAppBar(scaffoldKey: _scaffoldKey, title: "Dashboard"),
       body: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -783,12 +715,7 @@ class _DashboardFinanceState extends State<DashboardFinance> {
               child: Row(
                 children: [
                   Expanded(
-                    child: _buildSummaryCard(
-                      'Total Transactions',
-                      _totalLogs.toString(),
-                      Colors.blue,
-                      Icons.inventory,
-                    ),
+                    child: _buildSummaryCard('Total Transactions', _totalLogs.toString(), Colors.blue, Icons.inventory),
                   ),
                   SizedBox(width: 2.w),
                   Expanded(
@@ -823,10 +750,7 @@ class _DashboardFinanceState extends State<DashboardFinance> {
                             padding: EdgeInsets.all(4.w),
                             child: Text(
                               'No pending payments.',
-                              style: TextStyle(
-                                fontSize: 16.sp,
-                                color: Colors.grey[600],
-                              ),
+                              style: TextStyle(fontSize: 16.sp, color: Colors.grey[600]),
                             ),
                           ),
                         )
@@ -835,8 +759,7 @@ class _DashboardFinanceState extends State<DashboardFinance> {
                           physics: NeverScrollableScrollPhysics(),
                           itemCount: _pendingLogs.length,
                           itemBuilder: (context, index) {
-                            return _buildLogCard(_pendingLogs[index],
-                                isPending: true);
+                            return _buildLogCard(_pendingLogs[index], isPending: true);
                           },
                         ),
                   SizedBox(height: 2.h),
@@ -846,10 +769,7 @@ class _DashboardFinanceState extends State<DashboardFinance> {
                             padding: EdgeInsets.all(4.w),
                             child: Text(
                               'No paid transactions.',
-                              style: TextStyle(
-                                fontSize: 16.sp,
-                                color: Colors.grey[600],
-                              ),
+                              style: TextStyle(fontSize: 16.sp, color: Colors.grey[600]),
                             ),
                           ),
                         )
@@ -858,13 +778,12 @@ class _DashboardFinanceState extends State<DashboardFinance> {
                           physics: NeverScrollableScrollPhysics(),
                           itemCount: _paidLogs.length,
                           itemBuilder: (context, index) {
-                            return _buildLogCard(_paidLogs[index],
-                                isPending: false);
+                            return _buildLogCard(_paidLogs[index], isPending: false);
                           },
                         ),
                 ],
               ),
-            )
+            ),
           ],
         ),
       ),

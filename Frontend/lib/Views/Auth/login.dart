@@ -93,8 +93,7 @@ class _LoginState extends State<Login> {
         }
 
         final dashboardRoute = getDashboardRouteByRole(result.roleId ?? '');
-        Navigator.pushNamedAndRemoveUntil(
-            context, dashboardRoute, (route) => false);
+        Navigator.pushNamedAndRemoveUntil(context, dashboardRoute, (route) => false);
       }
     }
   }
@@ -118,8 +117,7 @@ class _LoginState extends State<Login> {
               padding: EdgeInsets.symmetric(horizontal: 5.w),
               child: ConstrainedBox(
                 constraints: BoxConstraints(
-                  minHeight: MediaQuery.of(context).size.height -
-                      MediaQuery.of(context).padding.top,
+                  minHeight: MediaQuery.of(context).size.height - MediaQuery.of(context).padding.top,
                 ),
                 child: IntrinsicHeight(
                   child: Form(
@@ -138,10 +136,7 @@ class _LoginState extends State<Login> {
                               borderRadius: BorderRadius.circular(8),
                               child: Row(
                                 children: [
-                                  Image.asset(
-                                    'assets/logo/whatsapp-logo.png',
-                                    height: 4.h,
-                                  ),
+                                  Image.asset('assets/logo/whatsapp-logo.png', height: 4.h),
                                   SizedBox(width: 2.w),
                                   Text(
                                     'Help',
@@ -161,10 +156,7 @@ class _LoginState extends State<Login> {
                         Center(
                           child: Padding(
                             padding: EdgeInsets.only(top: 12.h),
-                            child: AuthHeading(
-                              logo: 'assets/logo/mills.png',
-                              logoSize: 60.w,
-                            ),
+                            child: AuthHeading(logo: 'assets/logo/mills.png', logoSize: 60.w),
                           ),
                         ),
 
@@ -233,11 +225,7 @@ class _LoginState extends State<Login> {
                             ),
                             Text(
                               "Remember Me",
-                              style: TextStyle(
-                                fontSize: 16.sp,
-                                fontWeight: FontWeight.w500,
-                                color: Colors.white,
-                              ),
+                              style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w500, color: Colors.white),
                             ),
                           ],
                         ),
@@ -253,14 +241,11 @@ class _LoginState extends State<Login> {
                             child: ElevatedButton(
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: const Color(0xff213448),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(2.w),
-                                ),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(2.w)),
                               ),
                               onPressed: _isLoading ? null : _onLoginPressed,
                               child: _isLoading
-                                  ? const CircularProgressIndicator(
-                                      color: Colors.white)
+                                  ? const CircularProgressIndicator(color: Colors.white)
                                   : Text(
                                       "Login",
                                       style: TextStyle(
@@ -283,10 +268,7 @@ class _LoginState extends State<Login> {
                           children: [
                             Padding(
                               padding: EdgeInsets.only(bottom: 2.h, top: 2.h),
-                              child: Image.asset(
-                                'assets/logo/spark-logo.png',
-                                height: 4.h,
-                              ),
+                              child: Image.asset('assets/logo/spark-logo.png', height: 4.h),
                             ),
                           ],
                         ),

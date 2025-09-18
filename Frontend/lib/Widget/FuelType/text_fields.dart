@@ -9,7 +9,7 @@ class PriceTextField extends StatelessWidget {
   final double size;
   final TextEditingController controller;
   final FormFieldValidator<String>? validator;
-  final List<TextInputFormatter> inputFormatters;
+  // final List<TextInputFormatter> inputFormatters;
 
   PriceTextField({
     required this.icon,
@@ -19,7 +19,7 @@ class PriceTextField extends StatelessWidget {
     required this.obscureText,
     required this.controller,
     this.validator,
-    required this.inputFormatters,
+    // required this.inputFormatters,
   });
 
   @override
@@ -34,22 +34,16 @@ class PriceTextField extends StatelessWidget {
       textAlignVertical: TextAlignVertical.center,
       controller: controller,
       validator: validator,
-      inputFormatters: inputFormatters,
+      // inputFormatters: inputFormatters,
       decoration: InputDecoration(
         fillColor: const Color(0xffE7E7F2),
         filled: true,
-        prefixIcon: Icon(
-          icon,
-          size: size,
-        ),
+        prefixIcon: Icon(icon, size: size),
         prefixIconColor: const Color(0xff00205c),
         label: Text(labelText),
         labelStyle: const TextStyle(fontSize: 14, color: Colors.black),
         floatingLabelBehavior: FloatingLabelBehavior.never,
-        border: OutlineInputBorder(
-          borderSide: BorderSide.none,
-          borderRadius: BorderRadius.circular(10),
-        ),
+        border: OutlineInputBorder(borderSide: BorderSide.none, borderRadius: BorderRadius.circular(10)),
       ),
     );
   }

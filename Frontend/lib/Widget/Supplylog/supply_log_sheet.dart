@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:mse_02/Helper/formatCommaSeparated.dart';
 import 'package:mse_02/Widget/Supplylog/date_fields.dart';
 import 'package:mse_02/Widget/Supplylog/image_picker.dart';
 import 'package:mse_02/Widget/Supplylog/text_fields.dart';
@@ -33,7 +34,8 @@ class SupplyLogSheet extends StatefulWidget {
     required String totalValue,
     required File? vehicleImage,
     required File? invoicepdf,
-  }) onSave;
+  })
+  onSave;
 
   final String? initialDate;
   final String? initialinvoicenumber;
@@ -111,7 +113,7 @@ class SupplyLogSheetState extends State<SupplyLogSheet> {
   String? _vendorError;
 
   String _formatNumber(double number) {
-    final formatter = NumberFormat('#,##,##0.00', 'en_IN');
+    final formatter = NumberFormat('#,##0', 'en_US');
     return formatter.format(number);
   }
 
@@ -129,17 +131,19 @@ class SupplyLogSheetState extends State<SupplyLogSheet> {
   }
 
   void _updateValue() {
-    final quantity = double.tryParse(_quantityController.text) ?? 0;
-    final rate = double.tryParse(_rateController.text) ?? 0;
-    final gstPercent = double.tryParse(_gstController.text) ?? 0;
+    final quantity = double.tryParse(_quantityController.text.replaceAll(',', '')) ?? 0;
+    final rate = double.tryParse(_rateController.text.replaceAll(',', '')) ?? 0;
+    final gstRate = double.tryParse(_gstController.text.replaceAll(',', '')) ?? 0;
 
-    final baseValue = quantity * rate;
-    final gstAmount = baseValue * (gstPercent / 100);
-    final totalValue = baseValue + gstAmount;
+    if (quantity > 0 && rate > 0) {
+      final newBase = quantity * rate;
+      final newGst = (newBase * gstRate) / 100;
+      final newTotal = newBase + newGst;
 
-    _valueController.text = _formatNumber(baseValue);
-    _gstAmountController.text = _formatNumber(gstAmount);
-    _totalValueController.text = _formatNumber(totalValue);
+      _valueController.text = _formatNumber(newBase);
+      _gstAmountController.text = _formatNumber(newGst);
+      _totalValueController.text = _formatNumber(newTotal);
+    }
   }
 
   @override
@@ -147,16 +151,32 @@ class SupplyLogSheetState extends State<SupplyLogSheet> {
     super.initState();
 
     _dateController.text = widget.initialDate ?? '';
+
     _invoicenoController.text = widget.initialinvoicenumber ?? '';
+    commaFormatter(_invoicenoController, initial: widget.initialinvoicenumber);
+
     _quantityController.text = widget.initialquantity ?? '';
-    _rateController.text = widget.initialRate ?? '';
-    _valueController.text = widget.initialValue ?? '';
-    _gstController.text = (widget.initialGst != null &&
-            widget.initialGst!.isNotEmpty &&
-            double.tryParse(widget.initialGst!) != null)
+    commaFormatter(_quantityController, initial: widget.initialquantity);
+
+    // _rateController.text = widget.initialRate ?? '';
+    _rateController.text = widget.initialRate != null && widget.initialRate!.isNotEmpty
+        ? (double.tryParse(widget.initialRate!)?.toStringAsFixed(1) ?? '')
+        : '';
+
+    // _valueController.text = widget.initialValue ?? '';
+    _valueController.text = widget.initialValue != null && widget.initialValue!.isNotEmpty
+        ? _formatNumber(double.tryParse(widget.initialValue!) ?? 0)
+        : '';
+
+    _gstController.text =
+        (widget.initialGst != null && widget.initialGst!.isNotEmpty && double.tryParse(widget.initialGst!) != null)
         ? widget.initialGst!
         : '18'; // Default to 18% if initialGst is invalid
-    _gstAmountController.text = widget.initialGstAmount ?? '';
+
+    _valueController.text = widget.initialGstAmount != null && widget.initialGstAmount!.isNotEmpty
+        ? (double.tryParse(widget.initialGstAmount!)?.toStringAsFixed(1) ?? '')
+        : '';
+
     _totalValueController.text = widget.initialTotalValue ?? '';
 
     _quantityController.addListener(_updateValue);
@@ -166,13 +186,11 @@ class SupplyLogSheetState extends State<SupplyLogSheet> {
       _selectedVendorId = int.tryParse(widget.initialVendorId!);
     }
 
-    if (widget.initialFueltypeId != null &&
-        widget.initialFueltypeId!.isNotEmpty) {
+    if (widget.initialFueltypeId != null && widget.initialFueltypeId!.isNotEmpty) {
       _selectedFuelTypeId = int.tryParse(widget.initialFueltypeId!);
     }
 
-    if (widget.initialLocationId != null &&
-        widget.initialLocationId!.isNotEmpty) {
+    if (widget.initialLocationId != null && widget.initialLocationId!.isNotEmpty) {
       _selectedLocationId = widget.initialLocationId;
     }
 
@@ -192,10 +210,7 @@ class SupplyLogSheetState extends State<SupplyLogSheet> {
 
       final allLocations = await _locationApiService.fetchLocations();
 
-      final matchedLocation = allLocations.firstWhere(
-        (loc) => loc['id'].toString() == locationId,
-        orElse: () => {},
-      );
+      final matchedLocation = allLocations.firstWhere((loc) => loc['id'].toString() == locationId, orElse: () => {});
 
       setState(() {
         // Only set location if not already set from initial values
@@ -203,8 +218,7 @@ class SupplyLogSheetState extends State<SupplyLogSheet> {
           _selectedLocationId = locationId;
         }
         _locations = allLocations;
-        _selectedLocationDescription =
-            matchedLocation['description'] ?? 'Unknown';
+        _selectedLocationDescription = matchedLocation['description'] ?? 'Unknown';
       });
 
       if (locationId == null || locationId.isEmpty) {
@@ -219,9 +233,7 @@ class SupplyLogSheetState extends State<SupplyLogSheet> {
     setState(() => _isLoadingFuelTypes = true);
     try {
       final fuelTypes = await _fuelTypeApiService.fetchFuelTypes();
-      final activeFuelTypes = fuelTypes
-          .where((f) => f['active'] == 'Y' || f['active'] == true)
-          .toList();
+      final activeFuelTypes = fuelTypes.where((f) => f['active'] == 'Y' || f['active'] == true).toList();
 
       setState(() {
         _fuelTypes = activeFuelTypes;
@@ -235,9 +247,7 @@ class SupplyLogSheetState extends State<SupplyLogSheet> {
           );
 
           if (lpgFuel.isNotEmpty) {
-            _selectedFuelTypeId = lpgFuel['id'] is int
-                ? lpgFuel['id']
-                : int.tryParse(lpgFuel['id'].toString());
+            _selectedFuelTypeId = lpgFuel['id'] is int ? lpgFuel['id'] : int.tryParse(lpgFuel['id'].toString());
             _onFuelTypeChanged(_selectedFuelTypeId);
           }
         }
@@ -255,10 +265,7 @@ class SupplyLogSheetState extends State<SupplyLogSheet> {
     try {
       final vendors = await _vendorApiService.fetchVendors();
       final activeVendors = vendors
-          .where((v) =>
-              v != null &&
-              (v['active'] == 'Y' || v['active'] == true) &&
-              v['id'] != null)
+          .where((v) => v != null && (v['active'] == 'Y' || v['active'] == true) && v['id'] != null)
           .toList();
 
       setState(() {
@@ -286,8 +293,7 @@ class SupplyLogSheetState extends State<SupplyLogSheet> {
     });
 
     try {
-      final assignedFuelTypes =
-          await _assignmentApiService.fetchAssignedFuelTypes(vendorId);
+      final assignedFuelTypes = await _assignmentApiService.fetchAssignedFuelTypes(vendorId);
       print('Assigned Fuel Types for Vendor $vendorId: $assignedFuelTypes');
       setState(() {
         _assignedFuelTypes = assignedFuelTypes;
@@ -295,17 +301,19 @@ class SupplyLogSheetState extends State<SupplyLogSheet> {
 
         // Filter fuel types to only include assigned ones
         _fuelTypes = _fuelTypes.where((fuelType) {
-          return _assignedFuelTypes.any((assigned) =>
-              assigned['fueltype_id'] == fuelType['id'] ||
-              assigned['fueltype_id'].toString() == fuelType['id'].toString());
+          return _assignedFuelTypes.any(
+            (assigned) =>
+                assigned['fueltype_id'] == fuelType['id'] ||
+                assigned['fueltype_id'].toString() == fuelType['id'].toString(),
+          );
         }).toList();
         print('Filtered Fuel Types: $_fuelTypes');
 
         // Reset selected fuel type if it’s no longer valid
         if (_selectedFuelTypeId != null &&
-            !_fuelTypes.any((f) =>
-                f['id'] == _selectedFuelTypeId ||
-                f['id'].toString() == _selectedFuelTypeId.toString())) {
+            !_fuelTypes.any(
+              (f) => f['id'] == _selectedFuelTypeId || f['id'].toString() == _selectedFuelTypeId.toString(),
+            )) {
           _selectedFuelTypeId = null;
         }
 
@@ -316,12 +324,9 @@ class SupplyLogSheetState extends State<SupplyLogSheet> {
             orElse: () => _fuelTypes[0],
           );
 
-          _selectedFuelTypeId = lpgFuel['id'] is int
-              ? lpgFuel['id']
-              : int.tryParse(lpgFuel['id'].toString());
+          _selectedFuelTypeId = lpgFuel['id'] is int ? lpgFuel['id'] : int.tryParse(lpgFuel['id'].toString());
           print('Auto-selected fuel type: $_selectedFuelTypeId');
-          _onFuelTypeChanged(
-              _selectedFuelTypeId); // Trigger rate and GST update
+          _onFuelTypeChanged(_selectedFuelTypeId); // Trigger rate and GST update
         } else if (_fuelTypes.isEmpty) {
           _selectedFuelTypeId = null;
           _rateController.text = '';
@@ -331,8 +336,7 @@ class SupplyLogSheetState extends State<SupplyLogSheet> {
       });
     } catch (e) {
       setState(() {
-        _assignedFuelTypeError =
-            'Failed to load assigned fuel types: ${e.toString()}';
+        _assignedFuelTypeError = 'Failed to load assigned fuel types: ${e.toString()}';
         _isLoadingAssignedFuelTypes = false;
         _fuelTypes = [];
         _selectedFuelTypeId = null;
@@ -350,9 +354,7 @@ class SupplyLogSheetState extends State<SupplyLogSheet> {
 
       if (val != null) {
         final selectedAssignment = _assignedFuelTypes.firstWhere(
-          (a) =>
-              a['fueltype_id'] == val ||
-              a['fueltype_id'].toString() == val.toString(),
+          (a) => a['fueltype_id'] == val || a['fueltype_id'].toString() == val.toString(),
           orElse: () => {},
         );
         print('Selected Assignment: $selectedAssignment');
@@ -360,13 +362,19 @@ class SupplyLogSheetState extends State<SupplyLogSheet> {
         if (selectedAssignment.isNotEmpty) {
           final rateValue = selectedAssignment['rate']?.toString() ?? '';
           // Use assignment GST if valid, otherwise default to 18%
-          final gstValue = (selectedAssignment['gst'] != null &&
+          final gstValue =
+              (selectedAssignment['gst'] != null &&
                   selectedAssignment['gst'].toString().isNotEmpty &&
                   double.tryParse(selectedAssignment['gst'].toString()) != null)
               ? selectedAssignment['gst'].toString()
               : '18';
-          _rateController.text = rateValue;
+          // _rateController.text = rateValue;
+          final rawRate = selectedAssignment['rate']?.toString() ?? '';
+          final parsedRate = double.tryParse(rawRate);
+          _rateController.text = parsedRate != null ? _formatNumber(parsedRate) : '';
+
           _gstController.text = gstValue;
+
           print('GST set to: $gstValue, Rate set to: $rateValue');
           _updateValue();
         } else {
@@ -411,10 +419,7 @@ class SupplyLogSheetState extends State<SupplyLogSheet> {
 
   // New: Handle PDF picking
   Future<void> _handlePdfPick() async {
-    FilePickerResult? result = await FilePicker.platform.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: ['pdf'],
-    );
+    FilePickerResult? result = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: ['pdf']);
 
     if (result != null && result.files.single.path != null) {
       setState(() {
@@ -466,7 +471,10 @@ class SupplyLogSheetState extends State<SupplyLogSheet> {
     }
 
     if (error != null) {
-      return Text(error, style: TextStyle(color: Colors.red, fontSize: 14.sp));
+      return Text(
+        error,
+        style: TextStyle(color: Colors.red, fontSize: 14.sp),
+      );
     }
 
     return Container(
@@ -519,10 +527,7 @@ class SupplyLogSheetState extends State<SupplyLogSheet> {
     return Scaffold(
       key: _scaffoldKey,
       drawer: CustomDrawer(),
-      appBar: MyAppBar(
-        scaffoldKey: _scaffoldKey,
-        title: widget.screenTitle,
-      ),
+      appBar: MyAppBar(scaffoldKey: _scaffoldKey, title: widget.screenTitle),
       body: Padding(
         padding: EdgeInsets.all(4.w),
         child: Column(
@@ -530,18 +535,11 @@ class SupplyLogSheetState extends State<SupplyLogSheet> {
           children: [
             Container(
               height: 6.h,
-              decoration: BoxDecoration(
-                color: Colors.red.shade100,
-                borderRadius: BorderRadius.circular(2.w),
-              ),
+              decoration: BoxDecoration(color: Colors.red.shade100, borderRadius: BorderRadius.circular(2.w)),
               alignment: Alignment.center,
               child: Text(
                 _selectedLocationDescription ?? 'Unknown',
-                style: TextStyle(
-                  fontSize: 20.sp,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.red,
-                ),
+                style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.red),
               ),
             ),
             SizedBox(height: 2.h),
@@ -555,10 +553,7 @@ class SupplyLogSheetState extends State<SupplyLogSheet> {
                   borderRadius: BorderRadius.circular(2.w),
                   child: Row(
                     children: [
-                      Image.asset(
-                        'assets/logo/whatsapp-logo.png',
-                        height: 4.h,
-                      ),
+                      Image.asset('assets/logo/whatsapp-logo.png', height: 4.h),
                       SizedBox(width: 2.w),
                       Text(
                         'Help',
@@ -581,19 +576,22 @@ class SupplyLogSheetState extends State<SupplyLogSheet> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text("Date",
-                        style: TextStyle(
-                            fontWeight: FontWeight.bold, fontSize: 18.sp)),
+                    Text(
+                      "Date",
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18.sp),
+                    ),
                     DateField(
                       icon: Icons.calendar_today,
                       size: 24,
                       labelText: 'Select Date',
                       controller: _dateController,
+                      onDateChanged: _updateValue,
                     ),
                     SizedBox(height: 2.h),
-                    Text("Invoice Number",
-                        style: TextStyle(
-                            fontWeight: FontWeight.bold, fontSize: 18.sp)),
+                    Text(
+                      "Invoice Number",
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18.sp),
+                    ),
                     SimpleTextField(
                       icon: Icons.receipt_long,
                       size: 24,
@@ -605,9 +603,10 @@ class SupplyLogSheetState extends State<SupplyLogSheet> {
                       enabled: true,
                     ),
                     SizedBox(height: 2.h),
-                    Text("Quantity",
-                        style: TextStyle(
-                            fontWeight: FontWeight.bold, fontSize: 18.sp)),
+                    Text(
+                      "Quantity",
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18.sp),
+                    ),
                     SimpleTextField(
                       icon: Icons.numbers,
                       size: 24,
@@ -619,9 +618,10 @@ class SupplyLogSheetState extends State<SupplyLogSheet> {
                       enabled: true,
                     ),
                     SizedBox(height: 2.h),
-                    Text("Vendor",
-                        style: TextStyle(
-                            fontWeight: FontWeight.bold, fontSize: 18.sp)),
+                    Text(
+                      "Vendor",
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18.sp),
+                    ),
                     _buildDropdown(
                       items: _vendors,
                       selectedId: _selectedVendorId,
@@ -647,24 +647,25 @@ class SupplyLogSheetState extends State<SupplyLogSheet> {
                       enabled: true,
                     ),
                     SizedBox(height: 2.h),
-                    Text("Fuel Type",
-                        style: TextStyle(
-                            fontWeight: FontWeight.bold, fontSize: 18.sp)),
+                    Text(
+                      "Fuel Type",
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18.sp),
+                    ),
                     _buildDropdown(
                       items: _fuelTypes,
                       selectedId: _selectedFuelTypeId,
                       label: "Select Fuel Type",
-                      onChanged:
-                          _onFuelTypeChanged, // Set to null to prevent user interaction
+                      onChanged: _onFuelTypeChanged, // Set to null to prevent user interaction
                       isLoading: _isLoadingAssignedFuelTypes,
                       error: _assignedFuelTypeError,
                       icon: Icons.local_gas_station,
                       enabled: false, // Explicitly disable the dropdown
                     ),
                     SizedBox(height: 2.h),
-                    Text("Rate",
-                        style: TextStyle(
-                            fontWeight: FontWeight.bold, fontSize: 18.sp)),
+                    Text(
+                      "Rate",
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18.sp),
+                    ),
                     SimpleTextField(
                       icon: Icons.attach_money,
                       size: 24,
@@ -676,9 +677,10 @@ class SupplyLogSheetState extends State<SupplyLogSheet> {
                       enabled: false,
                     ),
                     SizedBox(height: 2.h),
-                    Text("Value (Excl. GST)",
-                        style: TextStyle(
-                            fontWeight: FontWeight.bold, fontSize: 18.sp)),
+                    Text(
+                      "Value (Excl. GST)",
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18.sp),
+                    ),
                     SimpleTextField(
                       icon: Icons.calculate,
                       size: 24,
@@ -690,9 +692,10 @@ class SupplyLogSheetState extends State<SupplyLogSheet> {
                       enabled: false,
                     ),
                     SizedBox(height: 2.h),
-                    Text("GST (%)",
-                        style: TextStyle(
-                            fontWeight: FontWeight.bold, fontSize: 18.sp)),
+                    Text(
+                      "GST (%)",
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18.sp),
+                    ),
                     SimpleTextField(
                       icon: Icons.percent,
                       size: 24,
@@ -704,9 +707,10 @@ class SupplyLogSheetState extends State<SupplyLogSheet> {
                       enabled: false,
                     ),
                     SizedBox(height: 2.h),
-                    Text("GST Amount",
-                        style: TextStyle(
-                            fontWeight: FontWeight.bold, fontSize: 18.sp)),
+                    Text(
+                      "GST Amount",
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18.sp),
+                    ),
                     SimpleTextField(
                       icon: Icons.receipt,
                       size: 24,
@@ -718,9 +722,10 @@ class SupplyLogSheetState extends State<SupplyLogSheet> {
                       enabled: false,
                     ),
                     SizedBox(height: 2.h),
-                    Text("Total Value (Incl. GST)",
-                        style: TextStyle(
-                            fontWeight: FontWeight.bold, fontSize: 18.sp)),
+                    Text(
+                      "Total Value (Incl. GST)",
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18.sp),
+                    ),
                     SimpleTextField(
                       icon: Icons.money,
                       size: 24,
@@ -735,10 +740,8 @@ class SupplyLogSheetState extends State<SupplyLogSheet> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                       children: [
-                        _buildImageSelector("Invoice Photo", _vehicleImage,
-                            () => _handleImagePick(true)),
-                        _buildPdfSelector(
-                            "Invoice PDF", _invoicePdf, _handlePdfPick),
+                        _buildImageSelector("Invoice Photo", _vehicleImage, () => _handleImagePick(true)),
+                        _buildPdfSelector("Invoice PDF", _invoicePdf, _handlePdfPick),
                       ],
                     ),
                     SizedBox(height: 3.h),
@@ -749,10 +752,7 @@ class SupplyLogSheetState extends State<SupplyLogSheet> {
                         backgroundColor: const Color(0xFF5D5B8D),
                         foregroundColor: Colors.white,
                       ),
-                      child: Text(
-                        "Save",
-                        style: TextStyle(fontSize: 16.sp),
-                      ),
+                      child: Text("Save", style: TextStyle(fontSize: 16.sp)),
                     ),
                   ],
                 ),
@@ -773,18 +773,11 @@ class SupplyLogSheetState extends State<SupplyLogSheet> {
           width: 60,
           height: 60,
           decoration: BoxDecoration(
-            color: image != null
-                ? Colors.green.withOpacity(0.1)
-                : Colors.grey.withOpacity(0.1),
-            border: Border.all(
-                color: image != null ? Colors.green : Colors.grey, width: 2),
+            color: image != null ? Colors.green.withOpacity(0.1) : Colors.grey.withOpacity(0.1),
+            border: Border.all(color: image != null ? Colors.green : Colors.grey, width: 2),
             borderRadius: BorderRadius.circular(8),
           ),
-          child: IconButton(
-            onPressed: onTap,
-            icon: Icon(image != null ? Icons.check_circle : Icons.image,
-                size: 36),
-          ),
+          child: IconButton(onPressed: onTap, icon: Icon(image != null ? Icons.check_circle : Icons.image, size: 36)),
         ),
       ],
     );
@@ -799,18 +792,13 @@ class SupplyLogSheetState extends State<SupplyLogSheet> {
           width: 60,
           height: 60,
           decoration: BoxDecoration(
-            color: pdfFile != null
-                ? Colors.green.withOpacity(0.1)
-                : Colors.grey.withOpacity(0.1),
-            border: Border.all(
-                color: pdfFile != null ? Colors.green : Colors.grey, width: 2),
+            color: pdfFile != null ? Colors.green.withOpacity(0.1) : Colors.grey.withOpacity(0.1),
+            border: Border.all(color: pdfFile != null ? Colors.green : Colors.grey, width: 2),
             borderRadius: BorderRadius.circular(8),
           ),
           child: IconButton(
             onPressed: onTap,
-            icon: Icon(
-                pdfFile != null ? Icons.check_circle : Icons.picture_as_pdf,
-                size: 36),
+            icon: Icon(pdfFile != null ? Icons.check_circle : Icons.picture_as_pdf, size: 36),
           ),
         ),
       ],

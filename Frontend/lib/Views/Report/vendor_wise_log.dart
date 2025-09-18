@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:mse_02/Api/ApiUrls.dart';
+import 'package:mse_02/Helper/pdfDownload.dart';
 import 'package:responsive_sizer/responsive_sizer.dart';
 
 import '../../Api/supplylog.dart';
@@ -53,6 +55,7 @@ class _VendorWiseLogState extends State<VendorWiseLog> {
       });
 
       final logs = await _api.fetchSupplyLog();
+
       setState(() {
         _allSupplyLogs = logs;
         _extractFilterOptions();
@@ -72,12 +75,10 @@ class _VendorWiseLogState extends State<VendorWiseLog> {
     Set<String> locationSet = {'All'};
 
     for (var log in _allSupplyLogs) {
-      if (log['vendor_description'] != null &&
-          log['vendor_description'].toString().isNotEmpty) {
+      if (log['vendor_description'] != null && log['vendor_description'].toString().isNotEmpty) {
         vendorSet.add(log['vendor_description'].toString());
       }
-      if (log['location_description'] != null &&
-          log['location_description'].toString().isNotEmpty) {
+      if (log['location_description'] != null && log['location_description'].toString().isNotEmpty) {
         locationSet.add(log['location_description'].toString());
       }
     }
@@ -88,34 +89,74 @@ class _VendorWiseLogState extends State<VendorWiseLog> {
     });
   }
 
+  // void _applyFilters() {
+  //   List<Map<String, dynamic>> filtered = _allSupplyLogs.where((log) {
+  //     // Vendor filter
+  //     if (_selectedVendor != 'Select Vendor' && log['vendor_description'] != _selectedVendor) {
+  //       return false;
+  //     }
+  //
+  //     // Location filter
+  //     if (_selectedLocation != 'All' && log['location_description'] != _selectedLocation) {
+  //       return false;
+  //     }
+  //
+  //     // Date range filter
+  //     if (_selectedStartDate != null || _selectedEndDate != null) {
+  //       try {
+  //         DateTime logDate = DateTime.parse(log['date']);
+  //         if (_selectedStartDate != null && logDate.isBefore(_selectedStartDate!)) {
+  //           return false;
+  //         }
+  //         if (_selectedEndDate != null && logDate.isAfter(_selectedEndDate!)) {
+  //           return false;
+  //         }
+  //       } catch (e) {
+  //         // If parsing fails, skip the log
+  //         return false;
+  //       }
+  //     }
+  //
+  //     return true;
+  //   }).toList();
+  //
+  //   setState(() {
+  //     _filteredSupplyLogs = filtered;
+  //   });
+  // }
+
   void _applyFilters() {
     List<Map<String, dynamic>> filtered = _allSupplyLogs.where((log) {
       // Vendor filter
-      if (_selectedVendor != 'Select Vendor' &&
-          log['vendor_description'] != _selectedVendor) {
-        return false;
+      if (_selectedVendor != 'Select Vendor') {
+        final vendor = log['vendor_description']?.toString().trim() ?? '';
+        if (vendor.isEmpty || vendor != _selectedVendor) {
+          return false;
+        }
       }
 
       // Location filter
-      if (_selectedLocation != 'All' &&
-          log['location_description'] != _selectedLocation) {
-        return false;
+      if (_selectedLocation != 'All') {
+        final location = log['location_description']?.toString().trim() ?? '';
+        if (location.isEmpty || location != _selectedLocation) {
+          return false;
+        }
       }
 
-      // Date range filter
       if (_selectedStartDate != null || _selectedEndDate != null) {
         try {
+          if (log['date'] == null || log['date'].toString().isEmpty) {
+            return true;
+          }
           DateTime logDate = DateTime.parse(log['date']);
-          if (_selectedStartDate != null &&
-              logDate.isBefore(_selectedStartDate!)) {
+          if (_selectedStartDate != null && logDate.isBefore(_selectedStartDate!)) {
             return false;
           }
           if (_selectedEndDate != null && logDate.isAfter(_selectedEndDate!)) {
             return false;
           }
         } catch (e) {
-          // If parsing fails, skip the log
-          return false;
+          return true;
         }
       }
 
@@ -135,6 +176,15 @@ class _VendorWiseLogState extends State<VendorWiseLog> {
       return isoDate;
     }
   }
+
+  // String formatDate(String isoDate) {
+  //   try {
+  //     final DateTime parsedDate = DateTime.parse(isoDate).add(Duration(days: 1));
+  //     return DateFormat('dd MMM yyyy').format(parsedDate);
+  //   } catch (_) {
+  //     return isoDate;
+  //   }
+  // }
 
   void _resetFilters() {
     setState(() {
@@ -174,12 +224,7 @@ class _VendorWiseLogState extends State<VendorWiseLog> {
         color: Colors.white,
         borderRadius: BorderRadius.circular(3.w),
         boxShadow: [
-          BoxShadow(
-            color: Colors.grey.withOpacity(0.1),
-            spreadRadius: 1,
-            blurRadius: 3,
-            offset: const Offset(0, 2),
-          ),
+          BoxShadow(color: Colors.grey.withOpacity(0.1), spreadRadius: 1, blurRadius: 3, offset: const Offset(0, 2)),
         ],
       ),
       child: Column(
@@ -190,19 +235,13 @@ class _VendorWiseLogState extends State<VendorWiseLog> {
             children: [
               Text(
                 'Filters',
-                style: TextStyle(
-                  fontSize: 16.sp,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold),
               ),
               TextButton(
                 onPressed: _resetFilters,
                 child: Text(
                   'Reset All',
-                  style: TextStyle(
-                    color: Colors.blue,
-                    fontSize: 14.sp,
-                  ),
+                  style: TextStyle(color: Colors.blue, fontSize: 14.sp),
                 ),
               ),
             ],
@@ -213,9 +252,10 @@ class _VendorWiseLogState extends State<VendorWiseLog> {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Vendor:',
-                  style:
-                      TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w500)),
+              Text(
+                'Vendor:',
+                style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w500),
+              ),
               SizedBox(height: 1.h),
               Container(
                 width: double.infinity,
@@ -235,11 +275,12 @@ class _VendorWiseLogState extends State<VendorWiseLog> {
                     _applyFilters();
                   },
                   items: _vendors
-                      .map((vendor) => DropdownMenuItem(
-                            value: vendor,
-                            child:
-                                Text(vendor, style: TextStyle(fontSize: 14.sp)),
-                          ))
+                      .map(
+                        (vendor) => DropdownMenuItem(
+                          value: vendor,
+                          child: Text(vendor, style: TextStyle(fontSize: 14.sp)),
+                        ),
+                      )
                       .toList(),
                 ),
               ),
@@ -284,7 +325,6 @@ class _VendorWiseLogState extends State<VendorWiseLog> {
           //     ),
           //   ],
           // ),
-
           SizedBox(height: 2.h),
 
           // Date Range Filter
@@ -294,9 +334,10 @@ class _VendorWiseLogState extends State<VendorWiseLog> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('From Date:',
-                        style: TextStyle(
-                            fontSize: 14.sp, fontWeight: FontWeight.w500)),
+                    Text(
+                      'From Date:',
+                      style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w500),
+                    ),
                     SizedBox(height: 1.h),
                     GestureDetector(
                       onTap: () => _selectDate(context, true),
@@ -309,8 +350,7 @@ class _VendorWiseLogState extends State<VendorWiseLog> {
                         ),
                         child: Text(
                           _selectedStartDate != null
-                              ? DateFormat('yyyy-MM-dd')
-                                  .format(_selectedStartDate!)
+                              ? DateFormat('yyyy-MM-dd').format(_selectedStartDate!)
                               : 'Select Date',
                           style: TextStyle(fontSize: 14.sp),
                         ),
@@ -324,9 +364,10 @@ class _VendorWiseLogState extends State<VendorWiseLog> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('To Date:',
-                        style: TextStyle(
-                            fontSize: 14.sp, fontWeight: FontWeight.w500)),
+                    Text(
+                      'To Date:',
+                      style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w500),
+                    ),
                     SizedBox(height: 1.h),
                     GestureDetector(
                       onTap: () => _selectDate(context, false),
@@ -338,10 +379,7 @@ class _VendorWiseLogState extends State<VendorWiseLog> {
                           borderRadius: BorderRadius.circular(2.w),
                         ),
                         child: Text(
-                          _selectedEndDate != null
-                              ? DateFormat('yyyy-MM-dd')
-                                  .format(_selectedEndDate!)
-                              : 'Select Date',
+                          _selectedEndDate != null ? DateFormat('yyyy-MM-dd').format(_selectedEndDate!) : 'Select Date',
                           style: TextStyle(fontSize: 14.sp),
                         ),
                       ),
@@ -364,12 +402,7 @@ class _VendorWiseLogState extends State<VendorWiseLog> {
         color: Colors.white,
         borderRadius: BorderRadius.circular(3.w),
         boxShadow: [
-          BoxShadow(
-            color: Colors.grey.withOpacity(0.1),
-            spreadRadius: 1,
-            blurRadius: 3,
-            offset: const Offset(0, 2),
-          ),
+          BoxShadow(color: Colors.grey.withOpacity(0.1), spreadRadius: 1, blurRadius: 3, offset: const Offset(0, 2)),
         ],
       ),
       child: Column(
@@ -380,10 +413,7 @@ class _VendorWiseLogState extends State<VendorWiseLog> {
             children: [
               Text(
                 '${log['vendor_description'] ?? 'N/A'}',
-                style: TextStyle(
-                  fontSize: 16.sp,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold),
               ),
             ],
           ),
@@ -414,10 +444,7 @@ class _VendorWiseLogState extends State<VendorWiseLog> {
                 overflow: TextOverflow.ellipsis,
               ),
               SizedBox(width: 2.w),
-              Text(
-                '${formatDate(log['date'] ?? '')}',
-                style: TextStyle(fontSize: 14.sp),
-              ),
+              Text('${formatDate(log['date'] ?? '')}', style: TextStyle(fontSize: 14.sp)),
             ],
           ),
           SizedBox(height: 0.5.h),
@@ -447,10 +474,7 @@ class _VendorWiseLogState extends State<VendorWiseLog> {
                 overflow: TextOverflow.ellipsis,
               ),
               SizedBox(width: 2.w),
-              Text(
-                '${log['quantity']}',
-                style: TextStyle(fontSize: 14.sp),
-              ),
+              Text('${log['quantity']}', style: TextStyle(fontSize: 14.sp)),
             ],
           ),
           SizedBox(height: 0.5.h),
@@ -462,10 +486,7 @@ class _VendorWiseLogState extends State<VendorWiseLog> {
                 overflow: TextOverflow.ellipsis,
               ),
               SizedBox(width: 2.w),
-              Text(
-                '${log['fueltype_description']}',
-                style: TextStyle(fontSize: 14.sp),
-              ),
+              Text('${log['fueltype_description']}', style: TextStyle(fontSize: 14.sp)),
             ],
           ),
           SizedBox(height: 0.5.h),
@@ -477,10 +498,7 @@ class _VendorWiseLogState extends State<VendorWiseLog> {
                 overflow: TextOverflow.ellipsis,
               ),
               SizedBox(width: 2.w),
-              Text(
-                '${log['fuel_rate'] ?? 'N/A'} Rs',
-                style: TextStyle(fontSize: 14.sp),
-              ),
+              Text('${log['fuel_rate'] ?? 'N/A'} Rs', style: TextStyle(fontSize: 14.sp)),
             ],
           ),
           SizedBox(height: 0.5.h),
@@ -492,10 +510,7 @@ class _VendorWiseLogState extends State<VendorWiseLog> {
                 overflow: TextOverflow.ellipsis,
               ),
               SizedBox(width: 2.w),
-              Text(
-                '${log['value'] ?? 'N/A'} Rs',
-                style: TextStyle(fontSize: 14.sp),
-              ),
+              Text('${log['value'] ?? 'N/A'} Rs', style: TextStyle(fontSize: 14.sp)),
             ],
           ),
           SizedBox(height: 0.5.h),
@@ -507,10 +522,7 @@ class _VendorWiseLogState extends State<VendorWiseLog> {
                 overflow: TextOverflow.ellipsis,
               ),
               SizedBox(width: 2.w),
-              Text(
-                '${log['gst'] ?? 'N/A'} %',
-                style: TextStyle(fontSize: 14.sp),
-              ),
+              Text('${log['gst'] ?? 'N/A'} %', style: TextStyle(fontSize: 14.sp)),
             ],
           ),
           SizedBox(height: 0.5.h),
@@ -522,21 +534,17 @@ class _VendorWiseLogState extends State<VendorWiseLog> {
                 overflow: TextOverflow.ellipsis,
               ),
               SizedBox(width: 2.w),
-              Text(
-                '${log['totalValue'] ?? 'N/A'} Rs',
-                style: TextStyle(fontSize: 14.sp),
-              ),
+              Text('${log['totalValue'] ?? 'N/A'} Rs', style: TextStyle(fontSize: 14.sp)),
             ],
           ),
           SizedBox(height: 0.5.h),
+
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // PDF Download Icon
+              // Invoice Button (Always show)
               GestureDetector(
-                onTap: () => Pdf(
-                  log: log,
-                ).downloadInvoicePdf(context, log),
+                onTap: () => Pdf(log: log).downloadInvoicePdf(context, log),
                 child: Container(
                   padding: EdgeInsets.all(2.w),
                   decoration: BoxDecoration(
@@ -547,24 +555,125 @@ class _VendorWiseLogState extends State<VendorWiseLog> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
-                        Icons.picture_as_pdf,
-                        color: Colors.red.shade600,
-                        size: 5.w,
-                      ),
+                      Icon(Icons.receipt_long, color: Colors.red.shade600, size: 5.w),
                       SizedBox(width: 1.w),
                       Text(
-                        'PDF',
-                        style: TextStyle(
-                          color: Colors.red.shade600,
-                          fontSize: 10.sp,
-                          fontWeight: FontWeight.w500,
-                        ),
+                        'Invoice',
+                        style: TextStyle(color: Colors.red.shade600, fontSize: 10.sp, fontWeight: FontWeight.w500),
                       ),
                     ],
                   ),
                 ),
               ),
+
+              SizedBox(width: 2.w),
+
+              if (log['invoicepdf'] != null && log['invoicepdf'].toString().isNotEmpty)
+                GestureDetector(
+                  onTap: () async {
+                    if (log['invoicepdf'] != null && log['invoicepdf'].toString().isNotEmpty) {
+                      String url = "${ApiUrls.files}${log["invoicepdf"]}";
+                      await downloadAndOpenPdf(url, context);
+                    } else {
+                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("No PDF available")));
+                    }
+                  },
+                  child: Container(
+                    padding: EdgeInsets.all(2.w),
+                    decoration: BoxDecoration(
+                      color: Colors.green.shade50,
+                      borderRadius: BorderRadius.circular(2.w),
+                      border: Border.all(color: Colors.green.shade200),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.picture_as_pdf, color: Colors.green, size: 5.w),
+                        SizedBox(width: 1.w),
+                        Text(
+                          'PDF',
+                          style: TextStyle(color: Colors.green, fontSize: 10.sp, fontWeight: FontWeight.w500),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+              SizedBox(width: 2.w),
+
+              if (log['invoiceimage'] != null && log['invoiceimage'].toString().isNotEmpty)
+                GestureDetector(
+                  onTap: () async {
+                    if (log['invoiceimage'] != null && log['invoiceimage'].toString().isNotEmpty) {
+                      String url = "${ApiUrls.files}${log["invoiceimage"]}";
+                      print(url);
+
+                      // Loader show
+                      showDialog(
+                        barrierColor: Colors.black,
+                        context: context,
+                        builder: (_) => Dialog(
+                          insetPadding: EdgeInsets.all(16),
+                          child: Image.network(
+                            url,
+                            loadingBuilder: (context, child, loadingProgress) {
+                              if (loadingProgress == null) return child;
+                              return Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Padding(
+                                    padding: const EdgeInsets.all(20.0),
+                                    child: Center(
+                                      child: CircularProgressIndicator(
+                                        value: loadingProgress.expectedTotalBytes != null
+                                            ? loadingProgress.cumulativeBytesLoaded /
+                                                  loadingProgress.expectedTotalBytes!
+                                            : null,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              );
+                            },
+                            errorBuilder: (context, error, stackTrace) {
+                              return Padding(
+                                padding: const EdgeInsets.all(20.0),
+                                child: Column(
+                                  children: [
+                                    Icon(Icons.error_outline, color: Colors.red),
+                                    SizedBox(height: 8),
+                                    Text("Failed to load image", style: TextStyle(color: Colors.red)),
+                                  ],
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      );
+                    } else {
+                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("No image available")));
+                    }
+                  },
+                  child: Container(
+                    padding: EdgeInsets.all(2.w),
+                    decoration: BoxDecoration(
+                      color: Colors.blue.shade50,
+                      borderRadius: BorderRadius.circular(2.w),
+                      border: Border.all(color: Colors.blue.shade200),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.image, color: Colors.blue.shade600, size: 5.w),
+                        SizedBox(width: 1.w),
+                        Text(
+                          'Image',
+                          style: TextStyle(color: Colors.blue.shade600, fontSize: 10.sp, fontWeight: FontWeight.w500),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
             ],
           ),
         ],
@@ -577,10 +686,7 @@ class _VendorWiseLogState extends State<VendorWiseLog> {
     return Scaffold(
       key: _scaffoldKey,
       drawer: CustomDrawer(),
-      appBar: MyAppBar(
-        scaffoldKey: _scaffoldKey,
-        title: "Vendor Wise Log",
-      ),
+      appBar: MyAppBar(scaffoldKey: _scaffoldKey, title: "Supply Log"),
       backgroundColor: Colors.grey.shade50,
       body: SingleChildScrollView(
         physics: AlwaysScrollableScrollPhysics(),
@@ -591,8 +697,21 @@ class _VendorWiseLogState extends State<VendorWiseLog> {
             // Filters Section
             _buildFilterSection(),
 
-            // Supply Logs List
-            if (_filteredSupplyLogs.isEmpty)
+            if (_selectedVendor == 'Select Vendor')
+              Container(
+                padding: EdgeInsets.all(8.w),
+                child: Column(
+                  children: [
+                    Icon(Icons.info_outline, size: 15.w, color: Colors.grey),
+                    SizedBox(height: 2.h),
+                    Text(
+                      'Please select a vendor to view supply logs',
+                      style: TextStyle(fontSize: 16.sp, color: Colors.grey[600]),
+                    ),
+                  ],
+                ),
+              )
+            else if (_filteredSupplyLogs.isEmpty)
               Container(
                 padding: EdgeInsets.all(8.w),
                 child: Column(
@@ -601,10 +720,7 @@ class _VendorWiseLogState extends State<VendorWiseLog> {
                     SizedBox(height: 2.h),
                     Text(
                       'No supply logs found',
-                      style: TextStyle(
-                        fontSize: 16.sp,
-                        color: Colors.grey[600],
-                      ),
+                      style: TextStyle(fontSize: 16.sp, color: Colors.grey[600]),
                     ),
                   ],
                 ),
@@ -613,17 +729,13 @@ class _VendorWiseLogState extends State<VendorWiseLog> {
               Column(
                 children: [
                   Padding(
-                    padding:
-                        EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.h),
+                    padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.h),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          'Vendor Wise Logs (${_filteredSupplyLogs.length})',
-                          style: TextStyle(
-                            fontSize: 16.sp,
-                            fontWeight: FontWeight.bold,
-                          ),
+                          'Supply Logs (${_filteredSupplyLogs.length})',
+                          style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold),
                         ),
                       ],
                     ),

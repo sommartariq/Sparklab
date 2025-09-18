@@ -1,6 +1,6 @@
 const db = require("../db");
 
-// Create a new Supply ledger (NO vehiclephoto/weightslip)
+// Create a new Supply ledger (NO invoiceimage/weightslip)
 const createSupplyLedger = async (
   date,
   invoicenumber,
@@ -19,20 +19,7 @@ const createSupplyLedger = async (
     `INSERT INTO supplyledger
      (date, invoicenumber, quantity, vendor_id, location_id, fueltype_id, fuel_rate, value, gst, gstAmount, totalValue, paid_amount)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    [
-      date,
-      invoicenumber,
-      quantity,
-      vendor_id,
-      location_id,
-      fueltype_id,
-      fuel_rate,
-      value,
-      gst,
-      gstAmount,
-      totalValue,
-      paid_amount,
-    ]
+    [date, invoicenumber, quantity, vendor_id, location_id, fueltype_id, fuel_rate, value, gst, gstAmount, totalValue, paid_amount]
   );
 
   return {
@@ -106,7 +93,7 @@ const getSupplyLedgerById = async (id) => {
   };
 };
 
-// Update a Supply Ledger by ID (NO vehiclephoto/weightslip)
+// Update a Supply Ledger by ID (NO invoiceimage/weightslip)
 const updateSupplyLedger = async (
   id,
   date,
@@ -128,39 +115,20 @@ const updateSupplyLedger = async (
          location_id = ?, fueltype_id = ?, 
          fuel_rate = ?, value = ?, gst = ?, gstAmount = ?, totalValue = ?, paid_amount = ?
      WHERE id = ?`,
-    [
-      date,
-      invoicenumber,
-      quantity,
-      vendor_id,
-      location_id,
-      fueltype_id,
-      fuel_rate,
-      value,
-      gst,
-      gstAmount,
-      totalValue,
-      paid_amount,
-      id,
-    ]
+    [date, invoicenumber, quantity, vendor_id, location_id, fueltype_id, fuel_rate, value, gst, gstAmount, totalValue, paid_amount, id]
   );
   return result.affectedRows > 0;
 };
 
 // Delete a Supply Ledger by ID
 const deleteSupplyLedger = async (id) => {
-  const [result] = await db.query("DELETE FROM supplyledger WHERE id = ?", [
-    id,
-  ]);
+  const [result] = await db.query("DELETE FROM supplyledger WHERE id = ?", [id]);
   return result.affectedRows > 0;
 };
 
 // Update approval status
 const updateApprovalStatus = async (id, isApproved) => {
-  const [result] = await db.query(
-    "UPDATE supplyledger SET isApproved = ? WHERE id = ?",
-    [isApproved, id]
-  );
+  const [result] = await db.query("UPDATE supplyledger SET isApproved = ? WHERE id = ?", [isApproved, id]);
   return result.affectedRows > 0;
 };
 

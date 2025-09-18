@@ -4,8 +4,10 @@ import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'package:path/path.dart';
 
+import 'ApiUrls.dart';
+
 class PaymentlogApi {
-  final baseUrl = "https://msebackend02.sparklab.pk/api/paymentlog";
+  final baseUrl = "${ApiUrls.baseUrl}/paymentlog";
 
   Future<List<Map<String, dynamic>>> fetchPaymentLog() async {
     final response = await http.get(Uri.parse('$baseUrl/get'));
@@ -49,21 +51,17 @@ class PaymentlogApi {
     request.fields['vendor_id'] = vendor_id;
     request.fields['chequeamount'] = chequeamount;
 
-    // ✅ Only add vehiclephoto if not null and exists
+    // ✅ Only add invoiceimage if not null and exists
     if (chequeimage != null && chequeimage.existsSync()) {
-      request.files.add(await http.MultipartFile.fromPath(
-        'chequeimage',
-        chequeimage.path,
-        filename: basename(chequeimage.path),
-      ));
+      request.files.add(
+        await http.MultipartFile.fromPath('chequeimage', chequeimage.path, filename: basename(chequeimage.path)),
+      );
     }
 
     if (chequepdf != null && chequepdf.existsSync()) {
-      request.files.add(await http.MultipartFile.fromPath(
-        'chequepdf',
-        chequepdf.path,
-        filename: basename(chequepdf.path),
-      ));
+      request.files.add(
+        await http.MultipartFile.fromPath('chequepdf', chequepdf.path, filename: basename(chequepdf.path)),
+      );
     }
 
     final streamedResponse = await request.send();
@@ -93,19 +91,15 @@ class PaymentlogApi {
     request.fields['chequeamount'] = chequeamount;
 
     if (chequeimage != null && chequeimage.existsSync()) {
-      request.files.add(await http.MultipartFile.fromPath(
-        'chequeimage',
-        chequeimage.path,
-        filename: basename(chequeimage.path),
-      ));
+      request.files.add(
+        await http.MultipartFile.fromPath('chequeimage', chequeimage.path, filename: basename(chequeimage.path)),
+      );
     }
 
     if (chequepdf != null && chequepdf.existsSync()) {
-      request.files.add(await http.MultipartFile.fromPath(
-        'chequepdf',
-        chequepdf.path,
-        filename: basename(chequepdf.path),
-      ));
+      request.files.add(
+        await http.MultipartFile.fromPath('chequepdf', chequepdf.path, filename: basename(chequepdf.path)),
+      );
     }
 
     final streamedResponse = await request.send();

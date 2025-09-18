@@ -1,8 +1,10 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 
+import 'ApiUrls.dart';
+
 class RoleApiService {
-  final baseUrl = "https://msebackend02.sparklab.pk/api/role";
+  final baseUrl = "${ApiUrls.baseUrl}/role";
 
   Future<List<Map<String, dynamic>>> fetchRoles() async {
     final response = await http.get(Uri.parse('$baseUrl/get'));
@@ -31,8 +33,7 @@ class RoleApiService {
     final response = await http.post(
       Uri.parse('$baseUrl/create'),
       headers: {'Content-Type': 'application/json'},
-      body:
-          jsonEncode({'id': id, 'description': description, 'active': active}),
+      body: jsonEncode({'id': id, 'description': description, 'active': active}),
     );
 
     if (response.statusCode != 201) {
@@ -60,16 +61,13 @@ class RoleApiService {
     }
   }
 
-  Future<void> updatePermissions(
-      String roleId, Map<String, bool> permissions) async {
+  Future<void> updatePermissions(String roleId, Map<String, bool> permissions) async {
     final url = Uri.parse('$baseUrl/permissions/$roleId');
 
     final response = await http.put(
       url,
       headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({
-        'permissions': permissions,
-      }),
+      body: jsonEncode({'permissions': permissions}),
     );
 
     if (response.statusCode == 200) {

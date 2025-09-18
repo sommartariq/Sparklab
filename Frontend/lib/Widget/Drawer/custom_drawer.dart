@@ -84,11 +84,7 @@ class CustomDrawer extends StatelessWidget {
                           ),
                           Text(
                             'Let’s get started!',
-                            style: TextStyle(
-                              fontSize: 15.sp,
-                              color: Colors.white70,
-                              fontFamily: 'Poppins',
-                            ),
+                            style: TextStyle(fontSize: 15.sp, color: Colors.white70, fontFamily: 'Poppins'),
                           ),
                         ],
                       ),
@@ -164,9 +160,7 @@ class CustomDrawer extends StatelessWidget {
                     ),
 
                   /// Transactions
-                  if (isAllowed('Supply Log') ||
-                      isAllowed('Edit Supply Log') ||
-                      isAllowed('Payment'))
+                  if (isAllowed('Supply Log') || isAllowed('Edit Supply Log') || isAllowed('Payment'))
                     ExpansionTile(
                       leading: Icon(Icons.swap_horiz),
                       title: Text('Transactions'),
@@ -180,9 +174,7 @@ class CustomDrawer extends StatelessWidget {
                         if (isAllowed('Edit Supply Log'))
                           ListTile(
                             leading: Icon(Icons.edit),
-                            title: Text(roleId == 17
-                                ? 'Supply Log Approval'
-                                : 'Edit Supply Log'),
+                            title: Text(roleId == 17 ? 'Supply Log Approval' : 'Edit Supply Log'),
                             onTap: roleId == 17
                                 ? () => Get.toNamed(AppRoutes.supplylogsheet)
                                 : () => Get.toNamed(AppRoutes.supplylogsheet),
@@ -213,7 +205,7 @@ class CustomDrawer extends StatelessWidget {
                         if (isAllowed('Vendor Wise log'))
                           ListTile(
                             leading: Icon(Icons.recent_actors),
-                            title: Text('Vendor Wise log'),
+                            title: Text('Supply Log'),
                             onTap: () => Get.toNamed(AppRoutes.vendorwiselog),
                           ),
                         if (isAllowed('Ledger'))
@@ -242,14 +234,8 @@ class CustomDrawer extends StatelessWidget {
                           title: Text('Logout'),
                           content: Text('Are you sure you want to logout?'),
                           actions: [
-                            TextButton(
-                              onPressed: () => Get.back(result: false),
-                              child: Text('No'),
-                            ),
-                            TextButton(
-                              onPressed: () => Get.back(result: true),
-                              child: Text('YES'),
-                            ),
+                            TextButton(onPressed: () => Get.back(result: false), child: Text('No')),
+                            TextButton(onPressed: () => Get.back(result: true), child: Text('YES')),
                           ],
                         ),
                       );

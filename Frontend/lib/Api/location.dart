@@ -1,8 +1,10 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 
+import 'ApiUrls.dart';
+
 class LoactionApiService {
-  final baseUrl = "https://msebackend02.sparklab.pk/api/location";
+  final baseUrl = "${ApiUrls.baseUrl}/location";
 
   Future<List<Map<String, dynamic>>> fetchLocations() async {
     final response = await http.get(Uri.parse('$baseUrl/get'));
@@ -38,8 +40,7 @@ class LoactionApiService {
     }
   }
 
-  Future<void> editLocation(
-      String id, String description, String active) async {
+  Future<void> editLocation(String id, String description, String active) async {
     final response = await http.put(
       Uri.parse('$baseUrl/edit/$id'),
       headers: {'Content-Type': 'application/json'},

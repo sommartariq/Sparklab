@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:mse_02/Helper/formatCommaSeparated.dart';
 import 'package:mse_02/Widget/FuelType/text_fields.dart';
 import 'package:responsive_sizer/responsive_sizer.dart';
 
@@ -47,14 +48,17 @@ class _FuelTypeState extends State<FuelType> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    commaFormatter(widget.rateController);
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       key: _scaffoldKey,
       drawer: CustomDrawer(),
-      appBar: MyAppBar(
-        scaffoldKey: _scaffoldKey,
-        title: widget.screenTitle,
-      ),
+      appBar: MyAppBar(scaffoldKey: _scaffoldKey, title: widget.screenTitle),
       body: SingleChildScrollView(
         padding: EdgeInsets.all(4.w),
         child: Form(
@@ -70,10 +74,7 @@ class _FuelTypeState extends State<FuelType> {
                     borderRadius: BorderRadius.circular(8),
                     child: Row(
                       children: [
-                        Image.asset(
-                          'assets/logo/whatsapp-logo.png',
-                          height: 4.h,
-                        ),
+                        Image.asset('assets/logo/whatsapp-logo.png', height: 4.h),
                         SizedBox(width: 2.w),
                         Text(
                           'Help',
@@ -91,10 +92,7 @@ class _FuelTypeState extends State<FuelType> {
               SizedBox(height: 2.h),
               Text(
                 "Description",
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 18.sp,
-                ),
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18.sp),
               ),
               AuthTextField(
                 size: 15,
@@ -104,18 +102,14 @@ class _FuelTypeState extends State<FuelType> {
                 obscureText: false,
                 controller: widget.descController,
                 validator: (value) {
-                  if (value?.isEmpty ?? true)
-                    return 'Please enter your description.';
+                  if (value?.isEmpty ?? true) return 'Please enter your description.';
                   return null;
                 },
               ),
               SizedBox(height: 2.h),
               Text(
                 "Rate",
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 18.sp,
-                ),
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18.sp),
               ),
               PriceTextField(
                 size: 15,
@@ -124,9 +118,7 @@ class _FuelTypeState extends State<FuelType> {
                 labelText: "Rate",
                 obscureText: false,
                 controller: widget.rateController,
-                inputFormatters: [
-                  FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}')),
-                ],
+                // inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}'))],
                 validator: (value) {
                   if (value?.isEmpty ?? true) return 'Please enter your Rate.';
                   final rate = double.tryParse(value!);
@@ -167,10 +159,7 @@ class _FuelTypeState extends State<FuelType> {
                 children: [
                   Text(
                     "Active",
-                    style: TextStyle(
-                      fontSize: 18.sp,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold),
                   ),
                   Switch(
                     activeTrackColor: const Color(0xFF2ECC71),
@@ -194,10 +183,7 @@ class _FuelTypeState extends State<FuelType> {
                         ),
                         child: Text(
                           'Cancel',
-                          style: TextStyle(
-                            fontSize: 16.sp,
-                            fontWeight: FontWeight.w600,
-                          ),
+                          style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w600),
                         ),
                       ),
                     ),
@@ -213,10 +199,7 @@ class _FuelTypeState extends State<FuelType> {
                       ),
                       child: Text(
                         widget.saveButtonText ?? 'Save',
-                        style: TextStyle(
-                          fontSize: 16.sp,
-                          fontWeight: FontWeight.w600,
-                        ),
+                        style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w600),
                       ),
                     ),
                   ),

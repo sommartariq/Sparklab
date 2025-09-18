@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
+import 'package:mse_02/Api/ApiUrls.dart';
 import 'package:mse_02/Routes/routes.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -10,23 +11,21 @@ import '../Models/loginResult.dart';
 
 class AuthService {
   // Function to handle login API request
-  Future<LoginResult> login({
-    required String email,
-    required String password,
-    required BuildContext context,
-  }) async {
-    final url = Uri.parse('https://msebackend02.sparklab.pk/api/auth/login');
+  Future<LoginResult> login({required String email, required String password, required BuildContext context}) async {
+    // final url = Uri.parse('${ApiUrls.baseUrl}/auth/login');
+    final url = Uri.parse('${ApiUrls.baseUrl}/auth/login');
+
     final body = jsonEncode({'email': email, 'password': password});
 
     try {
       final response = await http.post(
         url,
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-        },
+        headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
         body: body,
       );
+      print("✅ DEBUG: Login API Status Code = ${response.statusCode}");
+      print("✅ DEBUG: Login API Headers = ${response.headers}");
+      print("✅ DEBUG: Login API Response = ${response.body}");
 
       if (response.statusCode == 200) {
         final responseData = json.decode(response.body);
@@ -47,14 +46,12 @@ class AuthService {
 
           return LoginResult(success: true, roleId: roleId);
         } else {
-          showTopMessage(context, 'Login failed: Missing token or role',
-              isError: true);
+          showTopMessage(context, 'Login failed: Missing token or role', isError: true);
           return LoginResult(success: false);
         }
       } else {
         final responseData = json.decode(response.body);
-        showTopMessage(context, responseData['message'] ?? 'Login failed',
-            isError: true);
+        showTopMessage(context, responseData['message'] ?? 'Login failed', isError: true);
         return LoginResult(success: false);
       }
     } catch (e) {

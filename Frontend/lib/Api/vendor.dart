@@ -1,8 +1,10 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 
+import 'ApiUrls.dart';
+
 class VendorApiService {
-  final baseUrl = "https://msebackend02.sparklab.pk/api/vendor";
+  final baseUrl = "${ApiUrls.baseUrl}/vendor";
 
   Future<List<Map<String, dynamic>>> fetchVendors() async {
     final response = await http.get(Uri.parse('$baseUrl/get'));
@@ -15,26 +17,21 @@ class VendorApiService {
         final id = vendor['id'];
         print("Vendor ID: $id");
 
-        return {
-          'id': id,
-          'description': vendor['description'] ?? '',
-          'active': vendor['active']?.toString() ?? 'N',
-        };
+        return {'id': id, 'description': vendor['description'] ?? '', 'active': vendor['active']?.toString() ?? 'N'};
       }).toList();
     } else {
       throw Exception('Failed to load vendors');
     }
   }
 
-  Future<void> createVendor(
-      String id, String description, String active) async {
+  Future<void> createVendor(String id, String description, String active) async {
     final response = await http.post(
       Uri.parse('$baseUrl/create'),
       headers: {'Content-Type': 'application/json'},
       body: jsonEncode({
         'id': id, // Ensure id is a string or null
         'description': description,
-        'active': active
+        'active': active,
       }),
     );
 

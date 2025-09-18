@@ -17,8 +17,7 @@ class AddSupplyLog extends StatefulWidget {
 }
 
 class _AddSupplyLogState extends State<AddSupplyLog> {
-  final GlobalKey<SupplyLogSheetState> _supplylogsheetkey =
-      GlobalKey<SupplyLogSheetState>();
+  final GlobalKey<SupplyLogSheetState> _supplylogsheetkey = GlobalKey<SupplyLogSheetState>();
   final SupplylogApi _supplylogApi = SupplylogApi();
   final ledgerApi _supplierLedgerApi = ledgerApi();
   bool get isEditMode => widget.existingLog != null;
@@ -31,7 +30,7 @@ class _AddSupplyLogState extends State<AddSupplyLog> {
   void initState() {
     super.initState();
     if (isEditMode) {
-      final vehiclePath = widget.existingLog?['vehiclephoto'];
+      final vehiclePath = widget.existingLog?['invoiceimage'];
       final invoicePath = widget.existingLog?['invoicepdf'];
 
       if (vehiclePath != null && vehiclePath.isNotEmpty) {
@@ -74,7 +73,7 @@ class _AddSupplyLogState extends State<AddSupplyLog> {
         gst.isEmpty ||
         gstAmount.isEmpty ||
         totalValue.isEmpty ||
-        invoicepdf == null) {
+        (invoicepdf == null && vehicleImage == null)) {
       String errorMessage = 'Please complete the following:\n';
       List<String> missingFields = [];
 
@@ -89,16 +88,14 @@ class _AddSupplyLogState extends State<AddSupplyLog> {
       if (gst.isEmpty) missingFields.add('• Enter GST');
       if (gstAmount.isEmpty) missingFields.add('• Enter GST amount');
       if (totalValue.isEmpty) missingFields.add('• Enter total value');
-      if (invoicepdf == null) missingFields.add('• Upload invoice PDF file');
+      if (invoicepdf == null) missingFields.add('• Upload invoice');
 
-      showTopMessage(context, errorMessage + missingFields.join('\n'),
-          isError: true);
+      showTopMessage(context, errorMessage + missingFields.join('\n'), isError: true);
       return;
     }
 
     if (double.tryParse(quantity) == null) {
-      showTopMessage(context, "Please enter a valid quantity (numbers only)",
-          isError: true);
+      showTopMessage(context, "Please enter a valid quantity (numbers only)", isError: true);
       return;
     }
 
@@ -107,8 +104,7 @@ class _AddSupplyLogState extends State<AddSupplyLog> {
     try {
       if (isEditMode) {
         final id = widget.existingLog!['id'].toString();
-        final paidAmount =
-            widget.existingLog?['paid_amount']?.toString() ?? "0";
+        final paidAmount = widget.existingLog?['paid_amount']?.toString() ?? "0";
 
         await _supplylogApi.editSupplyLog(
           id,
@@ -167,9 +163,7 @@ class _AddSupplyLogState extends State<AddSupplyLog> {
 
       showTopMessage(
         context,
-        isEditMode
-            ? "Supply log updated successfully!"
-            : "Supply log created successfully!",
+        isEditMode ? "Supply log updated successfully!" : "Supply log created successfully!",
       ).then((_) {
         if (!isEditMode) {
           _supplylogsheetkey.currentState?.resetForm();
@@ -181,6 +175,8 @@ class _AddSupplyLogState extends State<AddSupplyLog> {
         }
       });
     } catch (e) {
+      print("Invoice PDF: $invoicepdf");
+      print("Image: $vehicleImage");
       showTopMessage(context, "Error: ${e.toString()}", isError: true);
     } finally {
       setState(() => _isLoading = false);
@@ -196,8 +192,7 @@ class _AddSupplyLogState extends State<AddSupplyLog> {
           screenTitle: isEditMode ? "Edit Supply Log" : "Add Supply Log",
           onSave: _handleSave,
           initialDate: widget.existingLog?['date']?.toString().split('T')[0],
-          initialinvoicenumber:
-              widget.existingLog?['invoicenumber']?.toString(),
+          initialinvoicenumber: widget.existingLog?['invoicenumber']?.toString(),
           initialVendorId: widget.existingLog?['vendor_id']?.toString(),
           initialLocationId: widget.existingLog?['location_id']?.toString(),
           initialquantity: widget.existingLog?['quantity']?.toString(),
@@ -214,9 +209,7 @@ class _AddSupplyLogState extends State<AddSupplyLog> {
           Container(
             color: Colors.black.withOpacity(0.5),
             child: const Center(
-              child: CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-              ),
+              child: CircularProgressIndicator(valueColor: AlwaysStoppedAnimation<Color>(Colors.white)),
             ),
           ),
       ],

@@ -6,7 +6,7 @@ const createSupplyLog = async (
   invoicenumber,
   quantity,
   vendor_id,
-  vehiclephoto,
+  invoiceimage,
   invoicepdf,
   location_id,
   fueltype_id,
@@ -19,14 +19,14 @@ const createSupplyLog = async (
 ) => {
   const [result] = await db.query(
     `INSERT INTO supplylog 
-     (date, invoicenumber, quantity, vendor_id, vehiclephoto, invoicepdf, location_id, fueltype_id, fuel_rate, value, gst, gstAmount, totalValue, paid_amount)
+     (date, invoicenumber, quantity, vendor_id, invoiceimage, invoicepdf, location_id, fueltype_id, fuel_rate, value, gst, gstAmount, totalValue, paid_amount)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       date,
       invoicenumber,
       quantity,
       vendor_id,
-      vehiclephoto,
+      invoiceimage,
       invoicepdf,
       location_id,
       fueltype_id,
@@ -45,7 +45,7 @@ const createSupplyLog = async (
     invoicenumber,
     quantity,
     vendor_id,
-    vehiclephoto,
+    invoiceimage,
     invoicepdf,
     location_id,
     fueltype_id,
@@ -122,7 +122,7 @@ const updateSupplyLog = async (
   invoicenumber,
   quantity,
   vendor_id,
-  vehiclephoto,
+  invoiceimage,
   invoicepdf,
   location_id,
   fueltype_id,
@@ -136,7 +136,7 @@ const updateSupplyLog = async (
   const [result] = await db.query(
     `UPDATE supplylog 
      SET date = ?, invoicenumber = ?, quantity = ?, vendor_id = ?, 
-         vehiclephoto = ?, invoicepdf = ?, location_id = ?, fueltype_id = ?, 
+         invoiceimage = ?, invoicepdf = ?, location_id = ?, fueltype_id = ?, 
          fuel_rate = ?, value = ?, gst = ?, gstAmount = ?, totalValue = ?, paid_amount = ?
      WHERE id = ?`,
     [
@@ -144,7 +144,7 @@ const updateSupplyLog = async (
       invoicenumber,
       quantity,
       vendor_id,
-      vehiclephoto,
+      invoiceimage,
       invoicepdf,
       location_id,
       fueltype_id,
@@ -169,10 +169,7 @@ const deleteSupplyLog = async (id) => {
 
 // Update approval status
 const updateApprovalStatus = async (id, isApproved) => {
-  const [result] = await db.query(
-    "UPDATE supplylog SET isApproved = ? WHERE id = ?",
-    [isApproved, id]
-  );
+  const [result] = await db.query("UPDATE supplylog SET isApproved = ? WHERE id = ?", [isApproved, id]);
   return result.affectedRows > 0;
 };
 

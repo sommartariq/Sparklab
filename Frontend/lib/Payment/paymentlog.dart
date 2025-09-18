@@ -3,6 +3,10 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
+import 'package:mse_02/Api/ApiUrls.dart';
+import 'package:mse_02/Api/vendor.dart';
+import 'package:mse_02/Helper/imageDownload.dart';
+import 'package:mse_02/Helper/pdfDownload.dart';
 import 'package:open_file/open_file.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -23,6 +27,7 @@ class PaymentLog extends StatefulWidget {
 class _PaymentLogState extends State<PaymentLog> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   final PaymentlogApi _api = PaymentlogApi();
+  final VendorApiService _vendorApiService = VendorApiService();
 
   List<Map<String, dynamic>> _allSupplyLogs = [];
   List<Map<String, dynamic>> _filteredSupplyLogs = [];
@@ -37,11 +42,49 @@ class _PaymentLogState extends State<PaymentLog> {
   // Lists for filter dropdowns
   List<String> _vendors = ['Select Vendor'];
 
-  final String imageBaseUrl = 'https://msebackend02.sparklab.pk/uploads/';
+  // Function to fetch vendors from backend API and update dropdown
+  Future<void> _loadVendors() async {
+    try {
+      final vendors = await _vendorApiService.fetchVendors();
+
+      setState(() {
+        _vendors = ['Select Vendor', ...vendors.map((v) => v['description'].toString())];
+      });
+    } catch (e) {
+      // If API call fails, log error and keep only 'Select Vendor'
+      print('Error fetching vendors: $e');
+      setState(() {
+        _vendors = ['Select Vendor'];
+      });
+    }
+  }
+
+  final String imageBaseUrl = '${ApiUrls.baseUrl}uploads/';
+
+  Future<void> showLoaderDialog(BuildContext context, String message) {
+    return showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          content: Row(
+            children: [
+              const CircularProgressIndicator(),
+              const SizedBox(width: 16),
+              Expanded(child: Text(message)),
+            ],
+          ),
+        );
+      },
+    );
+  }
 
   @override
   void initState() {
     super.initState();
+
+    _loadVendors();
+
     DateTime now = DateTime.now();
     _selectedStartDate = DateTime(now.year, 1, 1);
     _selectedEndDate = now;
@@ -76,16 +119,28 @@ class _PaymentLogState extends State<PaymentLog> {
     }
   }
 
-  void _extractFilterOptions() {
-    Set<String> vendorSet = {'Select Vendor'};
+  // void _extractFilterOptions() {
+  //   Set<String> vendorSet = {'Select Vendor'};
+  //
+  //   for (var log in _allSupplyLogs) {
+  //     // Use 'vendor' field from API instead of 'vendor_description'
+  //     if (log['vendor'] != null && log['vendor'].toString().isNotEmpty) {
+  //       vendorSet.add(log['vendor'].toString());
+  //     }
+  //   }
+  //
+  //   setState(() {
+  //     _vendors = vendorSet.toList();
+  //   });
+  // }
 
+  void _extractFilterOptions() {
+    Set<String> vendorSet = _vendors.toSet();
     for (var log in _allSupplyLogs) {
-      // Use 'vendor' field from API instead of 'vendor_description'
       if (log['vendor'] != null && log['vendor'].toString().isNotEmpty) {
         vendorSet.add(log['vendor'].toString());
       }
     }
-
     setState(() {
       _vendors = vendorSet.toList();
     });
@@ -93,23 +148,27 @@ class _PaymentLogState extends State<PaymentLog> {
 
   void _applyFilters() {
     List<Map<String, dynamic>> filtered = _allSupplyLogs.where((log) {
+      // 🔹 Vendor filter
       if (_selectedVendor != 'Select Vendor' &&
-          log['vendor'] != _selectedVendor) {
+          log['vendor']?.trim().toLowerCase() != _selectedVendor.trim().toLowerCase()) {
         return false;
       }
 
+      // 🔹 Date filter
       if (_selectedStartDate != null || _selectedEndDate != null) {
         try {
-          DateTime logDate = DateTime.parse(log['date']).toLocal();
+          // Format parser according to API response (DD MMM YYYY)
+          DateFormat inputFormat = DateFormat("dd MMM yyyy");
+          DateTime logDate = inputFormat.parse(log['date']).toLocal();
+
           DateTime start = _selectedStartDate?.toLocal() ?? DateTime(2000);
-          DateTime end =
-              _selectedEndDate?.toLocal().add(const Duration(days: 1)) ??
-                  DateTime(2100);
+          DateTime end = _selectedEndDate?.toLocal() ?? DateTime(2100);
 
           if (logDate.isBefore(start) || logDate.isAfter(end)) {
             return false;
           }
         } catch (e) {
+          print("⚠️ Date parse failed for log: ${log['date']}");
           return false;
         }
       }
@@ -168,12 +227,7 @@ class _PaymentLogState extends State<PaymentLog> {
         color: Colors.white,
         borderRadius: BorderRadius.circular(3.w),
         boxShadow: [
-          BoxShadow(
-            color: Colors.grey.withOpacity(0.1),
-            spreadRadius: 1,
-            blurRadius: 3,
-            offset: const Offset(0, 2),
-          ),
+          BoxShadow(color: Colors.grey.withOpacity(0.1), spreadRadius: 1, blurRadius: 3, offset: const Offset(0, 2)),
         ],
       ),
       child: Column(
@@ -184,19 +238,13 @@ class _PaymentLogState extends State<PaymentLog> {
             children: [
               Text(
                 'Filters',
-                style: TextStyle(
-                  fontSize: 16.sp,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold),
               ),
               TextButton(
                 onPressed: _resetFilters,
                 child: Text(
                   'Reset All',
-                  style: TextStyle(
-                    color: Colors.blue,
-                    fontSize: 14.sp,
-                  ),
+                  style: TextStyle(color: Colors.blue, fontSize: 14.sp),
                 ),
               ),
             ],
@@ -207,9 +255,10 @@ class _PaymentLogState extends State<PaymentLog> {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Vendor:',
-                  style:
-                      TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w500)),
+              Text(
+                'Vendor:',
+                style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w500),
+              ),
               SizedBox(height: 1.h),
               Container(
                 width: double.infinity,
@@ -229,11 +278,12 @@ class _PaymentLogState extends State<PaymentLog> {
                     _applyFilters();
                   },
                   items: _vendors
-                      .map((vendor) => DropdownMenuItem(
-                            value: vendor,
-                            child:
-                                Text(vendor, style: TextStyle(fontSize: 14.sp)),
-                          ))
+                      .map(
+                        (vendor) => DropdownMenuItem(
+                          value: vendor,
+                          child: Text(vendor, style: TextStyle(fontSize: 14.sp)),
+                        ),
+                      )
                       .toList(),
                 ),
               ),
@@ -249,9 +299,10 @@ class _PaymentLogState extends State<PaymentLog> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('From Date:',
-                        style: TextStyle(
-                            fontSize: 14.sp, fontWeight: FontWeight.w500)),
+                    Text(
+                      'From Date:',
+                      style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w500),
+                    ),
                     SizedBox(height: 1.h),
                     GestureDetector(
                       onTap: () => _selectDate(context, true),
@@ -264,8 +315,7 @@ class _PaymentLogState extends State<PaymentLog> {
                         ),
                         child: Text(
                           _selectedStartDate != null
-                              ? DateFormat('yyyy-MM-dd')
-                                  .format(_selectedStartDate!)
+                              ? DateFormat('yyyy-MM-dd').format(_selectedStartDate!)
                               : 'Select Date',
                           style: TextStyle(fontSize: 14.sp),
                         ),
@@ -279,9 +329,10 @@ class _PaymentLogState extends State<PaymentLog> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('To Date:',
-                        style: TextStyle(
-                            fontSize: 14.sp, fontWeight: FontWeight.w500)),
+                    Text(
+                      'To Date:',
+                      style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w500),
+                    ),
                     SizedBox(height: 1.h),
                     GestureDetector(
                       onTap: () => _selectDate(context, false),
@@ -293,10 +344,7 @@ class _PaymentLogState extends State<PaymentLog> {
                           borderRadius: BorderRadius.circular(2.w),
                         ),
                         child: Text(
-                          _selectedEndDate != null
-                              ? DateFormat('yyyy-MM-dd')
-                                  .format(_selectedEndDate!)
-                              : 'Select Date',
+                          _selectedEndDate != null ? DateFormat('yyyy-MM-dd').format(_selectedEndDate!) : 'Select Date',
                           style: TextStyle(fontSize: 14.sp),
                         ),
                       ),
@@ -311,8 +359,7 @@ class _PaymentLogState extends State<PaymentLog> {
     );
   }
 
-  Widget _buildImageWidget(
-      BuildContext context, String? imagePath, String label) {
+  Widget _buildImageWidget(BuildContext context, String? imagePath, String label) {
     if (imagePath == null || imagePath.isEmpty) {
       return Column(
         children: [
@@ -321,10 +368,7 @@ class _PaymentLogState extends State<PaymentLog> {
           Container(
             height: 80,
             width: 80,
-            decoration: BoxDecoration(
-              color: Colors.grey[300],
-              borderRadius: BorderRadius.circular(8),
-            ),
+            decoration: BoxDecoration(color: Colors.grey[300], borderRadius: BorderRadius.circular(8)),
             child: Icon(Icons.image_not_supported, color: Colors.grey[600]),
           ),
         ],
@@ -355,8 +399,7 @@ class _PaymentLogState extends State<PaymentLog> {
                           child: Center(
                             child: CircularProgressIndicator(
                               value: loadingProgress.expectedTotalBytes != null
-                                  ? loadingProgress.cumulativeBytesLoaded /
-                                      loadingProgress.expectedTotalBytes!
+                                  ? loadingProgress.cumulativeBytesLoaded / loadingProgress.expectedTotalBytes!
                                   : null,
                             ),
                           ),
@@ -369,8 +412,7 @@ class _PaymentLogState extends State<PaymentLog> {
                             children: [
                               Icon(Icons.error_outline, color: Colors.red),
                               SizedBox(height: 8),
-                              Text("Failed to load image",
-                                  style: TextStyle(color: Colors.red)),
+                              Text("Failed to load image", style: TextStyle(color: Colors.red)),
                             ],
                           ),
                         );
@@ -378,9 +420,7 @@ class _PaymentLogState extends State<PaymentLog> {
                     ),
                     Padding(
                       padding: const EdgeInsets.all(8.0),
-                      child: Text(label,
-                          style: TextStyle(
-                              fontWeight: FontWeight.bold, fontSize: 16)),
+                      child: Text(label, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                     ),
                   ],
                 ),
@@ -390,17 +430,8 @@ class _PaymentLogState extends State<PaymentLog> {
           child: Container(
             height: 80,
             width: 80,
-            decoration: BoxDecoration(
-              color: Colors.grey[300],
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Center(
-              child: Icon(
-                Icons.image,
-                size: 40,
-                color: Colors.grey[800],
-              ),
-            ),
+            decoration: BoxDecoration(color: Colors.grey[300], borderRadius: BorderRadius.circular(8)),
+            child: Center(child: Icon(Icons.image, size: 40, color: Colors.grey[800])),
           ),
         ),
       ],
@@ -432,9 +463,7 @@ class _PaymentLogState extends State<PaymentLog> {
 
   Future<int> _getAndroidVersion() async {
     try {
-      return Platform.version.contains('API')
-          ? int.parse(Platform.version.split('API ')[1].split(')')[0])
-          : 30;
+      return Platform.version.contains('API') ? int.parse(Platform.version.split('API ')[1].split(')')[0]) : 30;
     } catch (e) {
       return 30;
     }
@@ -445,9 +474,7 @@ class _PaymentLogState extends State<PaymentLog> {
       final hasPermission = await _requestStoragePermission();
 
       if (!hasPermission) {
-        showTopMessage(
-            context, "Storage permission is required to download files",
-            isError: true);
+        showTopMessage(context, "Storage permission is required to download files", isError: true);
         return;
       }
 
@@ -458,13 +485,7 @@ class _PaymentLogState extends State<PaymentLog> {
         context: context,
         barrierDismissible: false,
         builder: (context) => const AlertDialog(
-          content: Row(
-            children: [
-              CircularProgressIndicator(),
-              SizedBox(width: 16),
-              Text("Downloading PDF..."),
-            ],
-          ),
+          content: Row(children: [CircularProgressIndicator(), SizedBox(width: 16), Text("Downloading PDF...")]),
         ),
       );
 
@@ -509,18 +530,13 @@ class _PaymentLogState extends State<PaymentLog> {
 
           final result = await OpenFile.open(filePath);
           if (result.type != ResultType.done) {
-            showTopMessage(
-                context, "PDF saved but could not be opened automatically",
-                isError: false);
+            showTopMessage(context, "PDF saved but could not be opened automatically", isError: false);
           }
         } else {
-          showTopMessage(context, "Could not access storage directory",
-              isError: true);
+          showTopMessage(context, "Could not access storage directory", isError: true);
         }
       } else {
-        showTopMessage(context,
-            "Failed to download PDF: Server returned ${response.statusCode}",
-            isError: true);
+        showTopMessage(context, "Failed to download PDF: Server returned ${response.statusCode}", isError: true);
       }
     } catch (e) {
       if (Navigator.canPop(context)) {
@@ -539,12 +555,7 @@ class _PaymentLogState extends State<PaymentLog> {
         color: Colors.white,
         borderRadius: BorderRadius.circular(3.w),
         boxShadow: [
-          BoxShadow(
-            color: Colors.grey.withOpacity(0.1),
-            spreadRadius: 1,
-            blurRadius: 3,
-            offset: const Offset(0, 2),
-          ),
+          BoxShadow(color: Colors.grey.withOpacity(0.1), spreadRadius: 1, blurRadius: 3, offset: const Offset(0, 2)),
         ],
       ),
       child: Column(
@@ -555,10 +566,7 @@ class _PaymentLogState extends State<PaymentLog> {
             children: [
               Text(
                 '${log['vendor'] ?? 'N/A'}',
-                style: TextStyle(
-                  fontSize: 16.sp,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold),
               ),
             ],
           ),
@@ -571,10 +579,7 @@ class _PaymentLogState extends State<PaymentLog> {
                 overflow: TextOverflow.ellipsis,
               ),
               SizedBox(width: 2.w),
-              Text(
-                '${formatDate(log['date'] ?? '')}',
-                style: TextStyle(fontSize: 14.sp),
-              ),
+              Text('${formatDate(log['date'] ?? '')}', style: TextStyle(fontSize: 14.sp)),
             ],
           ),
           SizedBox(height: 0.5.h),
@@ -620,40 +625,152 @@ class _PaymentLogState extends State<PaymentLog> {
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  // Cheque Image - using 'chequeimage' from API
-                  if (log['chequeimage'] != null &&
-                      log['chequeimage'].toString().isNotEmpty)
-                    Expanded(
-                      child: _buildImageWidget(
-                          context, log['chequeimage'], "Cheque Photo"),
+                  if (log['chequepdf'] != null && log['chequepdf'].toString().isNotEmpty)
+                    GestureDetector(
+                      onTap: () async {
+                        if (log['chequepdf'] != null && log['chequepdf'].toString().isNotEmpty) {
+                          String url = "${ApiUrls.files}${log["chequepdf"]}";
+                          await downloadAndOpenPdf(url, context);
+                        } else {
+                          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("No PDF available")));
+                        }
+                      },
+                      child: Container(
+                        padding: EdgeInsets.all(2.w),
+                        decoration: BoxDecoration(
+                          color: Colors.green.shade50,
+                          borderRadius: BorderRadius.circular(2.w),
+                          border: Border.all(color: Colors.green.shade200),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.picture_as_pdf, color: Colors.green, size: 5.w),
+                            SizedBox(width: 1.w),
+                            Text(
+                              'PDF',
+                              style: TextStyle(color: Colors.green, fontSize: 10.sp, fontWeight: FontWeight.w500),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
 
-                  // Cheque PDF - using 'chequepdf' from API
-                  if (log['chequepdf'] != null &&
-                      log['chequepdf'].toString().isNotEmpty)
-                    Expanded(
-                      child: Column(
-                        children: [
-                          Text("Cheque PDF", style: TextStyle(fontSize: 12)),
-                          SizedBox(height: 4),
-                          GestureDetector(
-                            onTap: () => _downloadPDF(log['chequepdf']),
-                            child: Container(
-                              height: 80,
-                              width: 80,
-                              decoration: BoxDecoration(
-                                color: Colors.grey[300],
-                                borderRadius: BorderRadius.circular(8),
+                  SizedBox(width: 2.w),
+
+                  if (log['chequeimage'] != null && log['chequeimage'].toString().isNotEmpty)
+                    GestureDetector(
+                      onTap: () async {
+                        if (log['chequeimage'] != null && log['chequeimage'].toString().isNotEmpty) {
+                          String url = "${ApiUrls.files}${log["chequeimage"]}";
+                          print(url);
+
+                          // Loader show
+                          showDialog(
+                            barrierColor: Colors.black,
+                            context: context,
+                            builder: (_) => Dialog(
+                              insetPadding: EdgeInsets.all(16),
+                              child: Image.network(
+                                url,
+                                loadingBuilder: (context, child, loadingProgress) {
+                                  if (loadingProgress == null) return child;
+                                  return Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Padding(
+                                        padding: const EdgeInsets.all(20.0),
+                                        child: Center(
+                                          child: CircularProgressIndicator(
+                                            value: loadingProgress.expectedTotalBytes != null
+                                                ? loadingProgress.cumulativeBytesLoaded /
+                                                      loadingProgress.expectedTotalBytes!
+                                                : null,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  );
+                                },
+                                errorBuilder: (context, error, stackTrace) {
+                                  return Padding(
+                                    padding: const EdgeInsets.all(20.0),
+                                    child: Column(
+                                      children: [
+                                        Icon(Icons.error_outline, color: Colors.red),
+                                        SizedBox(height: 8),
+                                        Text("Failed to load image", style: TextStyle(color: Colors.red)),
+                                      ],
+                                    ),
+                                  );
+                                },
                               ),
-                              child: Icon(Icons.picture_as_pdf, size: 40),
                             ),
-                          ),
-                        ],
+                          );
+                        } else {
+                          ScaffoldMessenger.of(
+                            context,
+                          ).showSnackBar(const SnackBar(content: Text("No image available")));
+                        }
+                      },
+                      child: Container(
+                        padding: EdgeInsets.all(2.w),
+                        decoration: BoxDecoration(
+                          color: Colors.blue.shade50,
+                          borderRadius: BorderRadius.circular(2.w),
+                          border: Border.all(color: Colors.blue.shade200),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.image, color: Colors.blue.shade600, size: 5.w),
+                            SizedBox(width: 1.w),
+                            Text(
+                              'Image',
+                              style: TextStyle(
+                                color: Colors.blue.shade600,
+                                fontSize: 10.sp,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                 ],
               ),
+              // child: Row(
+              //   children: [
+              //     // Cheque Image - using 'chequeimage' from API
+              //     if (log['chequeimage'] != null && log['chequeimage'].toString().isNotEmpty)
+              //       Expanded(child: _buildImageWidget(context, log['chequeimage'], "Cheque Photo")),
+              //
+              //     // Cheque PDF - using 'chequepdf' from API
+              //     if (log['chequepdf'] != null && log['chequepdf'].toString().isNotEmpty)
+              //       Expanded(
+              //         child: Column(
+              //           children: [
+              //             Text("Cheque PDF", style: TextStyle(fontSize: 12)),
+              //             SizedBox(height: 4),
+              //             GestureDetector(
+              //               onTap: () => _downloadPDF(log['chequepdf']),
+              //               child: Container(
+              //                 height: 80,
+              //                 width: 80,
+              //                 decoration: BoxDecoration(
+              //                   color: Colors.grey[300],
+              //                   borderRadius: BorderRadius.circular(8),
+              //                 ),
+              //                 child: Icon(Icons.picture_as_pdf, size: 40),
+              //               ),
+              //             ),
+              //           ],
+              //         ),
+              //       ),
+              //   ],
+              // ),
             ),
         ],
       ),
@@ -665,10 +782,7 @@ class _PaymentLogState extends State<PaymentLog> {
     return Scaffold(
       key: _scaffoldKey,
       drawer: CustomDrawer(),
-      appBar: MyAppBar(
-        scaffoldKey: _scaffoldKey,
-        title: "Payment Logs",
-      ),
+      appBar: MyAppBar(scaffoldKey: _scaffoldKey, title: "Payment Logs"),
       backgroundColor: Colors.grey.shade50,
       body: SingleChildScrollView(
         physics: AlwaysScrollableScrollPhysics(),
@@ -702,8 +816,21 @@ class _PaymentLogState extends State<PaymentLog> {
               // Filters Section
               _buildFilterSection(),
 
-              // Payment Logs List
-              if (_filteredSupplyLogs.isEmpty)
+              if (_selectedVendor == 'Select Vendor')
+                Container(
+                  padding: EdgeInsets.all(8.w),
+                  child: Column(
+                    children: [
+                      Icon(Icons.info_outline, size: 15.w, color: Colors.grey),
+                      SizedBox(height: 2.h),
+                      Text(
+                        'Please select a vendor to view payment logs',
+                        style: TextStyle(fontSize: 16.sp, color: Colors.grey[600]),
+                      ),
+                    ],
+                  ),
+                )
+              else if (_filteredSupplyLogs.isEmpty)
                 Container(
                   padding: EdgeInsets.all(8.w),
                   child: Column(
@@ -712,10 +839,7 @@ class _PaymentLogState extends State<PaymentLog> {
                       SizedBox(height: 2.h),
                       Text(
                         'No Payment logs found',
-                        style: TextStyle(
-                          fontSize: 16.sp,
-                          color: Colors.grey[600],
-                        ),
+                        style: TextStyle(fontSize: 16.sp, color: Colors.grey[600]),
                       ),
                     ],
                   ),
@@ -724,17 +848,13 @@ class _PaymentLogState extends State<PaymentLog> {
                 Column(
                   children: [
                     Padding(
-                      padding:
-                          EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.h),
+                      padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.h),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
                             'Payment Logs (${_filteredSupplyLogs.length})',
-                            style: TextStyle(
-                              fontSize: 16.sp,
-                              fontWeight: FontWeight.bold,
-                            ),
+                            style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold),
                           ),
                         ],
                       ),

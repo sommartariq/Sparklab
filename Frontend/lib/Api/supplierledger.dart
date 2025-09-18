@@ -1,8 +1,10 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 
+import 'ApiUrls.dart';
+
 class ledgerApi {
-  final baseUrl = "https://msebackend02.sparklab.pk/api/supplierledger";
+  final baseUrl = "${ApiUrls.baseUrl}/supplierledger";
 
   Future<List<Map<String, dynamic>>> fetchSupplierLedger() async {
     final response = await http.get(Uri.parse('$baseUrl/get/ledger'));
